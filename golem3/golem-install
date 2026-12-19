@@ -1,0 +1,74 @@
+#!/bin/sh
+# golem-install: put Golem 3 on this laptop's disk, from the pendrive. ERASES the disk you choose.
+#   golem-install --rows                 the disks, as rows for FATE's INSTALL page
+#   golem-install MACHINE DISK ERASE     install (MACHINE: dell or asus; DISK like /dev/nvme0n1)
+#   golem-install MACHINE DISK ERASE --no-init   everything but the Guix part (for tests)
+# The password for the user "golem" (and root) comes from /tmp/golem-password (FATE's Password row).
+set -u
+LOG=/tmp/golem-install.log
+ETC=${GOLEM_ETC:-/etc/golem}
+say()  { echo "$*" | tee -a "$LOG"; }
+die()  { say "STOPPED: $*"; exit 1; }
+
+# The disks you could install onto: whole disks, not the pendrive Golem started from.
+disks() {
+    lsblk -dpno NAME,SIZE,TYPE,TRAN,MODEL | while read -r name size type tran model; do
+        [ "$type" = disk ] || { [ "$type" = loop ] && [ -n "${GOLEM_ALLOW_LOOP:-}" ]; } || continue   # (loop: tests only)
+        lsblk -no LABEL,MOUNTPOINTS "$name" 2>/dev/null | grep -qiE 'GUIX_IMAGE|/run/|^/$| /$' && continue   # the pendrive
+        echo "$name|$size|${model:-$tran}"
+    done
+}
+
+if [ "${1:-}" = --rows ]; then
+    disks | while IFS='|' read -r n s m; do printf 'action|%s|%s|%s|%s %s: Enter chooses it.\n' "$n" "$s" "$n" "$m" "$s"; done
+    exit 0
+fi
+
+MACHINE=${1:-}; DISK=${2:-}; WORD=${3:-}; INIT=yes; [ "${4:-}" = --no-init ] && INIT=no
+: > "$LOG"
+[ "$(id -u)" = 0 ] || die "needs root"
+case "$MACHINE" in dell|asus) ;; *) die "choose the laptop first (dell or asus)";; esac
+[ "$WORD" = ERASE ] || die "type ERASE (in capitals) to install; nothing was changed"
+disks | cut -d'|' -f1 | grep -qx "$DISK" || die "'$DISK' isn't a disk you can install onto (choose one in Disks)"
+
+say "1/7 Clearing $DISK ..."
+umount -R /mnt 2>/dev/null
+parted -s "$DISK" mklabel gpt mkpart EFI fat32 1MiB 513MiB set 1 esp on mkpart golem btrfs 513MiB 100% || die "couldn't split the disk"
+partprobe "$DISK" 2>/dev/null; udevadm settle 2>/dev/null; sleep 1
+P1=$(lsblk -lnpo NAME "$DISK" | sed -n 2p); P2=$(lsblk -lnpo NAME "$DISK" | sed -n 3p)
+[ -b "$P1" ] && [ -b "$P2" ] || die "the new parts of the disk didn't show up"
+
+say "2/7 Making the filesystems (EFI, and btrfs for saves) ..."
+mkfs.vfat -F32 -n EFI "$P1" >>"$LOG" 2>&1 || die "couldn't make the EFI part"
+mkfs.btrfs -f -L golem "$P2" >>"$LOG" 2>&1 || die "couldn't make the btrfs part"
+mount "$P2" /mnt && mkdir -p /mnt/boot/efi /mnt/etc && mount "$P1" /mnt/boot/efi || die "couldn't mount the new disk"
+
+say "3/7 Writing this laptop's settings (/etc/config.scm) ..."
+ROOT=$(blkid -s UUID -o value "$P2"); EFI=$(blkid -s UUID -o value "$P1")
+sed -e "s/@HOST@/golem-$MACHINE/" -e "s/@ROOT@/$ROOT/" -e "s/@EFI@/$EFI/" "$ETC/system.scm" > /mnt/etc/config.scm || die "couldn't write the settings"
+
+if [ "$INIT" = yes ]; then
+    say "4/7 Installing Guix and Golem (this takes a while; the log is $LOG) ..."
+    herd start cow-store /mnt >>"$LOG" 2>&1
+    guix system init -L "$ETC" /mnt/etc/config.scm /mnt >>"$LOG" 2>&1 || die "the install failed: see $LOG"
+else
+    say "4/7 (skipped: --no-init)"
+fi
+
+say "5/7 Setting the password ..."
+if [ -s /tmp/golem-password ] && [ "$INIT" = yes ]; then
+    p=$(cat /tmp/golem-password)
+    printf 'golem:%s\nroot:%s\n' "$p" "$p" | chpasswd -R /mnt || say "(couldn't set it: log in as root with no password and run passwd)"
+    rm -f /tmp/golem-password
+else
+    say "(no password given: log in as root with no password, then: passwd golem)"
+fi
+
+say "6/7 The first save, 'mainframe' ..."
+printf 'saves = /mnt/saves\nfrom = /mnt\n' > /tmp/golem-mask.conf
+MASK_CONF=/tmp/golem-mask.conf mask setup >>"$LOG" 2>&1 && MASK_CONF=/tmp/golem-mask.conf mask save mainframe >>"$LOG" 2>&1 \
+    || say "(couldn't make the first save; after starting: doas mask setup && doas mask save mainframe)"
+
+say "7/7 Done. Remove the pendrive and restart: Golem 3 starts. Log in as golem."
+sync; umount -R /mnt 2>/dev/null
+exit 0
