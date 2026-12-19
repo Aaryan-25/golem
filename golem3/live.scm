@@ -25,7 +25,7 @@
   (inherit installation-os)
   (host-name "golem3")
   (kernel linux)
-  (initrd microcode-initrd)
+  ;; (the installer's own initrd: microcode-initrd panicked booting from the ISO, 19 Dec)
   (firmware (list iwlwifi-firmware ibt-hw-firmware i915-firmware mediatek-firmware realtek-firmware))
   (kernel-arguments (append (list "console=ttyS0" "console=tty0")
                           (operating-system-user-kernel-arguments installation-os)))
