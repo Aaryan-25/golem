@@ -8,7 +8,7 @@ Guix as the mainframe, with **Mask** (saves, sealed rooms, the map), **Lantern**
 GitHub builds it: Actions → "Golem 3 pendrive". Each build tests Mask and the installer, builds the ISO,
 starts it in a virtual laptop, and publishes it under **Releases** (`golem3-N`).
 
-1. Download `golem3.iso` (if it came in parts: `cat golem3.iso.part-* > golem3.iso`).
+1. Download `golem3.iso`. If it came in parts, join them: on Windows `copy /b golem3.iso.part-aa + golem3.iso.part-ab golem3.iso`, on Linux `cat golem3.iso.part-* > golem3.iso`.
 2. Write it to a USB stick: Rufus on Windows, or `dd if=golem3.iso of=/dev/sdX bs=4M` on Linux.
 3. In the BIOS: Secure Boot off, VT-x on. Start from the stick.
 4. FATE opens: **INSTALL** → Laptop (dell or asus) → Password → Disks (Enter on one) → type **ERASE**.
