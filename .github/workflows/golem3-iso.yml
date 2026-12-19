@@ -1,0 +1,69 @@
+# Golem 3: tests everything, builds the pendrive (ISO), starts it in a virtual laptop, and publishes it.
+# Runs when golem3/ changes, or from the Actions tab: "Golem 3 pendrive" -> "Run workflow".
+name: Golem 3 pendrive
+on:
+  workflow_dispatch:
+  push:
+    paths: ['golem3/**', '.github/workflows/golem3-iso.yml']
+permissions:
+  contents: write
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Mask, Lantern and Needle
+        run: |
+          for r in mask-security lantern-menu needle-terminal; do
+            git clone -q --depth 1 https://github.com/Aaryan-25/$r golem3/golem/src/$r
+            echo "$r $(git -C golem3/golem/src/$r rev-parse --short HEAD)" | tee -a golem3/versions.txt
+          done
+      - name: Test Mask (pretend runs, then a real btrfs disk) and the installer (a pretend disk)
+        run: |
+          sudo apt-get install -y -qq btrfs-progs parted dosfstools python3 curl >/dev/null
+          make -C golem3/golem/src/mask-security
+          make -C golem3/golem/src/mask-security test
+          sudo sh golem3/golem/src/mask-security/tests/real.sh
+          sudo env PATH="$PWD/golem3/golem/src/mask-security:$PATH" sh golem3/tests/install.sh
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          df -h /
+      - uses: PromyLOPh/guix-install-action@v1
+      - name: Trust nonguix's prebuilt packages
+        run: |
+          curl -fsSL https://gitlab.com/nonguix/nonguix/-/raw/master/signing-key.pub -o golem3/nonguix.pub
+          sudo guix archive --authorize < golem3/nonguix.pub
+      - name: Check the installed system's settings (system.scm) make sense
+        run: |
+          sudo ln -sfn "$PWD/golem3" /etc/golem
+          sed -e s/@HOST@/golem-test/ -e s/@ROOT@/00000000-0000-0000-0000-000000000000/ -e s/@EFI@/0000-0000/ golem3/system.scm > /tmp/test-system.scm
+          guix time-machine -C golem3/channels.scm -- system build --dry-run -L golem3 /tmp/test-system.scm \
+            --substitute-urls='https://bordeaux.guix.gnu.org https://ci.guix.gnu.org https://substitutes.nonguix.org'
+      - name: Build the pendrive
+        run: |
+          iso=$(guix time-machine -C golem3/channels.scm -- system image -t iso9660 -L golem3 golem3/live.scm \
+            --substitute-urls='https://bordeaux.guix.gnu.org https://ci.guix.gnu.org https://substitutes.nonguix.org' | tail -1)
+          cp "$iso" golem3.iso && chmod 644 golem3.iso && ls -lh golem3.iso
+      - name: Start it in a virtual laptop (waits for FATE to start)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get install -y -qq qemu-system-x86 >/dev/null
+          qemu-system-x86_64 -enable-kvm -m 3072 -smp 2 -cdrom golem3.iso -display none -serial file:serial.log -no-reboot &
+          for i in $(seq 1 120); do grep -q "GOLEM3 READY" serial.log 2>/dev/null && break; sleep 5; done
+          kill %1 || true
+          grep -q "GOLEM3 READY" serial.log || { tail -80 serial.log; echo "::error::the pendrive didn't start FATE"; exit 1; }
+          echo "STARTED: FATE is up"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: boot-log, path: serial.log, if-no-files-found: ignore }
+      - name: Publish it (Releases)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          tag=golem3-${{ github.run_number }}
+          size=$(stat -c %s golem3.iso)
+          if [ "$size" -gt 2000000000 ]; then split -b 1900M golem3.iso golem3.iso.part-; files="golem3.iso.part-*"; else files=golem3.iso; fi
+          gh release create "$tag" $files golem3/versions.txt --title "Golem 3 pendrive ($tag)" \
+            --notes "Write golem3.iso to a USB stick (Rufus on Windows, or dd). If it came in parts: cat golem3.iso.part-* > golem3.iso"
