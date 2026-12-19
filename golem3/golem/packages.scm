@@ -14,8 +14,11 @@
   #:use-module (gnu packages virtualization)
   #:export (mask lantern needle))
 
+(define %src                                  ; golem/src/, found next to this file on the load path (-L)
+  (string-append (dirname (search-path %load-path "golem/packages.scm")) "/src/"))
+
 (define (source-of name)                       ; golem/src/NAME, kept as it is
-  (local-file (string-append "src/" name) name #:recursive? #t
+  (local-file (string-append %src name) name #:recursive? #t
               #:select? (lambda (file stat) (not (string-contains file "/.git")))))
 
 ;; Mask: saves, rooms and the map. Plain C, nothing to configure.

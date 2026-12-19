@@ -1,6 +1,6 @@
 ;; system.scm: the Golem 3 system that golem-install puts on a laptop (and /etc/config.scm after).
 ;; golem-install fills in @HOST@, @ROOT@ and @EFI@. Change it later, then: doas guix system reconfigure -L /etc/golem /etc/config.scm
-(use-modules (gnu) (nongnu packages linux) (nongnu system linux-initrd) (golem packages))
+(use-modules (gnu) (gnu system setuid) (nongnu packages linux) (nongnu system linux-initrd) (golem packages))
 (use-package-modules admin linux)
 (use-service-modules networking)
 
