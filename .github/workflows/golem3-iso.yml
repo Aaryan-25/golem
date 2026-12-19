@@ -33,7 +33,7 @@ jobs:
       - uses: PromyLOPh/guix-install-action@v1
       - name: Trust nonguix's prebuilt packages
         run: |
-          curl -fsSL https://gitlab.com/nonguix/nonguix/-/raw/master/signing-key.pub -o golem3/nonguix.pub
+          curl -fsSL https://substitutes.nonguix.org/signing-key.pub -o golem3/nonguix.pub
           sudo guix archive --authorize < golem3/nonguix.pub
       - name: Check the installed system's settings (system.scm) make sense
         run: |
