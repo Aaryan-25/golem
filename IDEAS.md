@@ -62,3 +62,5 @@ Nothing here gets built until I move it into PLAN.md. New ideas from any chat ge
   - facts: learns from my documents
   (Retraining a whole brain from scratch is beyond a 4 GB graphics card; small add-on layers are the realistic kind.)
 - Echo on the Dell thinking with the Asus's bigger brain and graphics card, when the Asus is online (also in PLAN.md).
+
+- (19 Dec 2026, Golem 3) After the first install: organise the Guix and Linux file systems better; then check up on Lantern and Mask.
