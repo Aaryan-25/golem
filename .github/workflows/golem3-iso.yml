@@ -34,7 +34,7 @@ jobs:
       - name: Trust nonguix's prebuilt packages
         run: |
           curl -fsSL https://substitutes.nonguix.org/signing-key.pub -o golem3/nonguix.pub
-          sudo guix archive --authorize < golem3/nonguix.pub
+          sudo "$(command -v guix)" archive --authorize < golem3/nonguix.pub
       - name: Check the installed system's settings (system.scm) make sense
         run: |
           sudo ln -sfn "$PWD/golem3" /etc/golem
