@@ -1,156 +1,156 @@
 # pieces.txt: every piece of Golem 3, on the map.
-# Each line: id | what it does | now (pre-made) | later (ours, smaller) | needs | guix: the Guix packages it is now
-# M = Mask. Pre-made pieces come from Guix for now; each one gets swapped for a smaller one later.
+# Each line: id | what it does | what it is now | needs (other ids) | guix: the Guix packages it is now
+# M = Mask. Pre-made pieces come from Guix for now; any of them can be swapped one day.
 
 
 ## Starting up
-F1 | Start the system at power-on | GRUB | Limine | - | guix: grub-efi
-F2 | Talk to the hardware | Linux (nonguix) | Linux, only these laptops' drivers | T1 | guix: linux
-F3 | Chip firmware | linux-firmware (trimmed) | same, only needed files | - | guix: iwlwifi-firmware,mediatek-firmware,ibt-hw-firmware,i915-firmware,realtek-firmware
-F4 | Processor bug fixes | intel-microcode | same | - | guix: intel-microcode
-F5 | Find and open the disk | Guix initrd | 5-line shell initrd | F10,L22
-F6 | Start and watch services | Shepherd | runit or sinit + scripts | G5 | guix: shepherd
-F7 | Fall back after a bad update | Guix generations + Mask saves | Mask saves + 2nd boot entry | M
-F8 | Rescue | the pendrive | same | G6
+F1 | Start the system at power-on | GRUB | - | guix: grub-efi
+F2 | Talk to the hardware | Linux (nonguix) | T1 | guix: linux
+F3 | Chip firmware | linux-firmware (trimmed) | - | guix: iwlwifi-firmware,mediatek-firmware,ibt-hw-firmware,i915-firmware,realtek-firmware
+F4 | Processor bug fixes | intel-microcode | - | guix: intel-microcode
+F5 | Find and open the disk | Guix initrd | F10,L22
+F6 | Start and watch services | Shepherd | G5 | guix: shepherd
+F7 | Fall back after a bad update | Guix generations + Mask saves | M
+F8 | Rescue | the pendrive | G6
 
 ## The base
-F9 | Building blocks for programs | glibc | musl | T1 | guix: glibc
-F10 | Basic commands and shell | coreutils + bash | BusyBox | F9 | guix: coreutils,bash
-F11 | Store files, check the disk | btrfs-progs | same | L22,L2,L3,L5 | guix: btrfs-progs
-F12 | Set up plugged-in devices | eudev | mdevd | F9 | guix: eudev
-F13 | Programs talking to each other | D-Bus | D-Bus (only for Bluetooth) | L8 | guix: dbus
-F14 | Extra memory | (missing) | zram + 3-line script | F2
+F9 | Building blocks for programs | glibc | T1 | guix: glibc
+F10 | Basic commands and shell | coreutils + bash | F9 | guix: coreutils,bash
+F11 | Store files, check the disk | btrfs-progs | L22,L2,L3,L5 | guix: btrfs-progs
+F12 | Set up plugged-in devices | eudev | F9 | guix: eudev
+F13 | Programs talking to each other | D-Bus | L8 | guix: dbus
+F14 | Extra memory | (missing) | F2
 
 ## Hardware
-F15 | Draw on the screen | Mesa (with LLVM) | Mesa, Intel only, no LLVM | L9,L1,L8,L16 | guix: mesa
-F16 | Keyboard and touchpad | libinput | same | L17,L18,L19 | guix: libinput
-F17 | Sound | (missing) | ALSA | L25
-F18 | Battery, sleep, lid, brightness | partly | acpid + scripts | -
-F19 | Hibernate | (missing) | kernel + swap file | F14
-F20 | Low-battery warning | (missing) | script | -
-F21 | Heat and fans | (missing) | kernel / thermald | -
-F22 | Bluetooth | (missing) | BlueZ | F13,L24
-F23 | Webcam | (missing) | v4l-utils | -
-F24 | Second screen | (missing) | wlroots (Lantern desktop) | F67
-F25 | Volume and brightness keys | Lantern keys | Lantern + brightnessctl | F17
-F26 | USB sticks open by themselves | (missing) | mdevd rule + script | F12
-F27 | Disk health | (missing) | smartmontools | -
-F28 | Firmware updates | (missing) | skip, or fwupd later | -
+F15 | Draw on the screen | Mesa (with LLVM) | L9,L1,L8,L16 | guix: mesa
+F16 | Keyboard and touchpad | libinput | L17,L18,L19 | guix: libinput
+F17 | Sound | (missing) | L25
+F18 | Battery, sleep, lid, brightness | partly | -
+F19 | Hibernate | (missing) | F14
+F20 | Low-battery warning | (missing) | -
+F21 | Heat and fans | (missing) | -
+F22 | Bluetooth | (missing) | F13,L24
+F23 | Webcam | (missing) | -
+F24 | Second screen | (missing) | F67
+F25 | Volume and brightness keys | Lantern keys | F17
+F26 | USB sticks open by themselves | (missing) | F12
+F27 | Disk health | (missing) | -
+F28 | Firmware updates | (missing) | -
 
 ## Security
-F29 | Users and passwords | shadow (Guix) | BusyBox or shadow | L30 | guix: shadow
-F30 | Admin commands | OpenDoas | same | - | guix: opendoas
-F31 | Screen, keys, sound for a normal user | (missing) | seatd | -
-F32 | What a normal user may do | doas rules | same (no Polkit) | F30
-F33 | Trust websites | nss-certs | ca-certificates | - | guix: nss-certs
-F34 | Firewall | (missing) | nftables | L27,L28
-F35 | Keep saved passwords | (missing) | pass | L32
-F36 | Security-hole alerts | (missing) | script checking versions | G3
-F37 | Sealed rooms | QEMU (all machines) | qemu-minimal (x86 only) | L24,L16,L1,L29 | guix: qemu
-F38 | Per-program permissions | (missing) | bubblewrap (Mantle of Lies) | L31
-F39 | Lock the disk (optional) | - | cryptsetup | -
+F29 | Users and passwords | shadow (Guix) | L30 | guix: shadow
+F30 | Admin commands | OpenDoas | - | guix: opendoas
+F31 | Screen, keys, sound for a normal user | (missing) | -
+F32 | What a normal user may do | doas rules | F30
+F33 | Trust websites | nss-certs | - | guix: nss-certs
+F34 | Firewall | (missing) | L27,L28
+F35 | Keep saved passwords | (missing) | L32
+F36 | Security-hole alerts | (missing) | G3
+F37 | Sealed rooms | QEMU (all machines) | L24,L16,L1,L29 | guix: qemu
+F38 | Per-program permissions | (missing) | L31
+F39 | Lock the disk (optional) | - | -
 
 ## Network
-F40 | Wi-Fi and wired | NetworkManager + wpa_supplicant | iwd | L26 | guix: network-manager,wpa-supplicant
-F41 | Address and websites | NetworkManager | iwd's DHCP, or udhcpc | F40
-F42 | Country Wi-Fi rules | (missing) | wireless-regdb | -
-F43 | Clock from the internet | (missing) | BusyBox ntpd, or chrony | -
-F44 | Remote login (optional) | - | Dropbear | -
+F40 | Wi-Fi and wired | NetworkManager + wpa_supplicant | L26 | guix: network-manager,wpa-supplicant
+F41 | Address and websites | NetworkManager | F40
+F42 | Country Wi-Fi rules | (missing) | -
+F43 | Clock from the internet | (missing) | -
+F44 | Remote login (optional) | - | -
 
 ## Seeing and keeping
-F45 | Where every file came from, its code | Mask where/source + Guix | Mask + our build files | M,G3 | guix: mask
-F46 | Save the system, go back | Mask save/load | same | M | guix: mask
-F47 | What changed since a save | Mask changes | same | M | guix: mask
-F48 | Every program, biggest first | Mask map | same | M | guix: mask
-F49 | Tasks and reports to Claude | Mask task/report | same | L6 | guix: mask
+F45 | Where every file came from, its code | Mask where/source + Guix | M,G3 | guix: mask
+F46 | Save the system, go back | Mask save/load | M | guix: mask
+F47 | What changed since a save | Mask changes | M | guix: mask
+F48 | Every program, biggest first | Mask map | M | guix: mask
+F49 | Tasks and reports to Claude | Mask task/report | L6 | guix: mask
 
 ## Maintenance
-F50 | Install and update pieces | Guix | our build files + fetch script | G3 | guix: guix
-F51 | Health checks | (missing) | Mask diagnostics (Simple Trick) | M
-F52 | Logs | syslogd (Guix) | BusyBox syslogd | F10 | guix: inetutils
-F53 | Logs not filling the disk | (missing) | BusyBox rotation | F52
-F54 | Scheduled jobs | (missing) | BusyBox crond | F10
-F55 | Backup to another disk | (missing) | btrfs send (Mask) | M
+F50 | Install and update pieces | Guix | G3 | guix: guix
+F51 | Health checks | (missing) | M
+F52 | Logs | syslogd (Guix) | F10 | guix: inetutils
+F53 | Logs not filling the disk | (missing) | F52
+F54 | Scheduled jobs | (missing) | F10
+F55 | Backup to another disk | (missing) | M
 
 ## Utilities
-F56 | Fonts | bundled TTFs | one TTF | -
-F57 | Time zones | tzdata | same | - | guix: tzdata
-F58 | Keyboard layouts | defaults | xkeyboard-config | L18
-F59 | Build from source | gcc (pendrive only) | tcc for small tools, gcc for big | T1 | guix: gcc
-F60 | Archives | tar/gzip | BusyBox tar/unzip | F10 | guix: tar,gzip
-F61 | Copy and paste | (missing) | wl-clipboard | F67
-F62 | Screenshots | (missing) | grim | F67
-F63 | Calculator | (missing) | BusyBox bc / a Lantern row | F10
-F64 | Trash | (missing) | script | -
-F65 | Search files | (missing) | find/grep, or a Needle extension | F10
-F66 | Manuals | (missing) | mandoc | -
+F56 | Fonts | bundled TTFs | -
+F57 | Time zones | tzdata | - | guix: tzdata
+F58 | Keyboard layouts | defaults | L18
+F59 | Build from source | gcc (pendrive only) | T1 | guix: gcc
+F60 | Archives | tar/gzip | F10 | guix: tar,gzip
+F61 | Copy and paste | (missing) | F67
+F62 | Screenshots | (missing) | F67
+F63 | Calculator | (missing) | F10
+F64 | Trash | (missing) | -
+F65 | Search files | (missing) | F10
+F66 | Manuals | (missing) | -
 
 ## Daily use
-F67 | Desktop with windows | (missing) | Lantern compositor (wlroots) | L10-L19,L23
-F68 | Menu and settings | Lantern | same | L23,F15 | guix: lantern
-F69 | Notepad and code editor | Needle | same | L23,F15 | guix: needle
-F70 | Terminal | Needle terminal | foot, or Needle's | F67 | guix: needle
-F71 | Browser | Needle litehtml/NetSurf | same; full browser in a room | L4,L13,L14 | guix: needle
-F72 | File manager | Needle folder tree | same | - | guix: needle
-F73 | Clock and calendar | (missing) | Lantern row + cal | -
-F74 | Lock the screen | (missing) | swaylock | F67
-F75 | Notifications | Lantern alerts | same | - | guix: lantern
-F76 | Images | Needle media (partly) | imv | L11,L12 | guix: needle
-F77 | PDFs | (missing) | mupdf | L13,L14,L11
-F78 | Video and audio | (missing) | mpv | L33,F17
+F67 | Desktop with windows | (missing) | L10-L19,L23
+F68 | Menu and settings | Lantern | L23,F15 | guix: lantern
+F69 | Notepad and code editor | Needle | L23,F15 | guix: needle
+F70 | Terminal | Needle terminal | F67 | guix: needle
+F71 | Browser | Needle litehtml/NetSurf | L4,L13,L14 | guix: needle
+F72 | File manager | Needle folder tree | - | guix: needle
+F73 | Clock and calendar | (missing) | -
+F74 | Lock the screen | (missing) | F67
+F75 | Notifications | Lantern alerts | - | guix: lantern
+F76 | Images | Needle media (partly) | L11,L12 | guix: needle
+F77 | PDFs | (missing) | L13,L14,L11
+F78 | Video and audio | (missing) | L33,F17
 
 ## Optional
-F79 | Printing | - | CUPS (skip) | -
-F80 | Typing in Hindi | - | fcitx5 | -
-F81 | Screen reader | - | espeak-ng | F17
+F79 | Printing | - | -
+F80 | Typing in Hindi | - | -
+F81 | Screen reader | - | F17
 
-## Hidden libraries: id | library | what needs it | now | later
-L1 | zlib | almost everything | Guix | same | guix: zlib
-L2 | xz/lzma | kernel, btrfs | Guix | same | guix: xz
-L3 | zstd | kernel, btrfs | Guix | same | guix: zstd
-L4 | OpenSSL | curl, browser, git | Guix | BearSSL or LibreSSL | guix: openssl
-L5 | lzo | btrfs-progs | Guix | same | guix: lzo
-L6 | curl | Mask task/report, fetching | Guix | same | guix: curl
-L7 | libffi | Wayland, GLib | Guix | same | guix: libffi
-L8 | expat | D-Bus, Mesa, Wayland | Guix | same | guix: expat
-L9 | libdrm | Mesa | Guix | same | guix: libdrm
-L10 | Wayland | desktop | Guix | same | guix: wayland
-L11 | libpng | images, fonts, PDFs | Guix | same | guix: libpng
-L12 | libjpeg-turbo | images, PDFs | Guix | same | guix: libjpeg-turbo
-L13 | FreeType | fonts in PDFs, browser | Guix | stb_truetype where possible | guix: freetype
-L14 | HarfBuzz | text shaping (optional) | Guix | skip unless Hindi | guix: harfbuzz
-L15 | wayland-protocols | desktop | Guix | same | guix: wayland-protocols
-L16 | pixman | desktop, QEMU | Guix | same | guix: pixman
-L17 | libevdev + mtdev | libinput | Guix | same | guix: libevdev,mtdev
-L18 | libxkbcommon + xkeyboard-config | keyboard layouts | Guix | same | guix: libxkbcommon,xkeyboard-config
-L19 | libudev (eudev) | libinput, wlroots | Guix | libudev-zero | guix: eudev
-L20 | wlroots | Lantern desktop | Guix | same | guix: wlroots
-L21 | seatd/libseat | desktop as a normal user | (missing) | same | guix: seatd
-L22 | util-linux (libblkid, mount) | disks | Guix | BusyBox where it can | guix: util-linux
-L23 | SDL3 | Lantern, Needle | Guix | same | guix: sdl3
-L24 | GLib | QEMU, BlueZ | Guix | same | guix: glib
-L25 | alsa-lib | sound | (missing) | same | guix: alsa-lib
-L26 | ell | iwd | (missing) | same | guix: ell
-L27 | libmnl + libnftnl | nftables | (missing) | same | guix: libmnl,libnftnl
-L28 | GMP | nftables | Guix | mini-gmp | guix: gmp
-L29 | libslirp | QEMU room network | Guix | same | guix: libslirp
-L30 | libxcrypt | passwords | Guix | musl's crypt | guix: libxcrypt
-L31 | libcap | bubblewrap | Guix | same | guix: libcap
-L32 | GnuPG | pass | (missing) | age (smaller) | guix: gnupg
-L33 | FFmpeg | video and audio | (missing) | same, fewer codecs | guix: ffmpeg
-L34 | Lua | Needle (bundled) | bundled | same
+## Hidden libraries: id | library | what needs it | what it is now
+L1 | zlib | almost everything | Guix | guix: zlib
+L2 | xz/lzma | kernel, btrfs | Guix | guix: xz
+L3 | zstd | kernel, btrfs | Guix | guix: zstd
+L4 | OpenSSL | curl, browser, git | Guix | guix: openssl
+L5 | lzo | btrfs-progs | Guix | guix: lzo
+L6 | curl | Mask task/report, fetching | Guix | guix: curl
+L7 | libffi | Wayland, GLib | Guix | guix: libffi
+L8 | expat | D-Bus, Mesa, Wayland | Guix | guix: expat
+L9 | libdrm | Mesa | Guix | guix: libdrm
+L10 | Wayland | desktop | Guix | guix: wayland
+L11 | libpng | images, fonts, PDFs | Guix | guix: libpng
+L12 | libjpeg-turbo | images, PDFs | Guix | guix: libjpeg-turbo
+L13 | FreeType | fonts in PDFs, browser | Guix | guix: freetype
+L14 | HarfBuzz | text shaping (optional) | Guix | guix: harfbuzz
+L15 | wayland-protocols | desktop | Guix | guix: wayland-protocols
+L16 | pixman | desktop, QEMU | Guix | guix: pixman
+L17 | libevdev + mtdev | libinput | Guix | guix: libevdev,mtdev
+L18 | libxkbcommon + xkeyboard-config | keyboard layouts | Guix | guix: libxkbcommon,xkeyboard-config
+L19 | libudev (eudev) | libinput, wlroots | Guix | guix: eudev
+L20 | wlroots | Lantern desktop | Guix | guix: wlroots
+L21 | seatd/libseat | desktop as a normal user | (missing) | guix: seatd
+L22 | util-linux (libblkid, mount) | disks | Guix | guix: util-linux
+L23 | SDL3 | Lantern, Needle | Guix | guix: sdl3
+L24 | GLib | QEMU, BlueZ | Guix | guix: glib
+L25 | alsa-lib | sound | (missing) | guix: alsa-lib
+L26 | ell | iwd | (missing) | guix: ell
+L27 | libmnl + libnftnl | nftables | (missing) | guix: libmnl,libnftnl
+L28 | GMP | nftables | Guix | guix: gmp
+L29 | libslirp | QEMU room network | Guix | guix: libslirp
+L30 | libxcrypt | passwords | Guix | guix: libxcrypt
+L31 | libcap | bubblewrap | Guix | guix: libcap
+L32 | GnuPG | pass | (missing) | guix: gnupg
+L33 | FFmpeg | video and audio | (missing) | guix: ffmpeg
+L34 | Lua | Needle (bundled) | bundled
 
-## Toolchain: id | what | now | later
-T1 | Compiler and linker | gcc + binutils | gcc now; tcc for small tools | guix: gcc,binutils
-T2 | Build tools | make, pkg-config | make, pkgconf | guix: make,pkg-config
-T3 | Builders some pieces need | meson, ninja, cmake, Python, Perl, bison, flex | build them once, on the pendrive only
-T4 | The first compiler (bootstrap) | Guix's bootstrap | borrow a ready compiler once, then build ours
+## Toolchain: id | what | what it is now
+T1 | Compiler and linker | gcc + binutils | guix: gcc,binutils
+T2 | Build tools | make, pkg-config | guix: make,pkg-config
+T3 | Builders some pieces need | meson, ninja, cmake, Python, Perl, bison, flex
+T4 | The first compiler (bootstrap) | Guix's bootstrap
 
-## Glue: id | what | now and later
+## Glue: id | what | what it is now
 G1 | The hidden libraries (L1-L34) | listed above, each with its build file
 G2 | The toolchain (T1-T4) | listed above
-G3 | Fetcher: where each piece comes from, its checksum, build order and steps | Guix recipes now; our build files later
-G4 | Layout: /bin /lib /etc /home /saves, and the rules for finding things | Guix's now; ours, written down
-G5 | Glue scripts: start-up order, each service's settings, users, device rules, first boot | Guix config now; runit scripts later
-G6 | Making the pendrive and installing | live.scm + golem-install now; our image script later
+G3 | Fetcher: where each piece comes from, its checksum, build order and steps | Guix recipes
+G4 | Layout: /bin /lib /etc /home /saves, and the rules for finding things | Guix's
+G5 | Glue scripts: start-up order, each service's settings, users, device rules, first boot | Guix config
+G6 | Making the pendrive and installing | live.scm + golem-install
 G7 | Testing on the Dell and the Asus | GitHub virtual laptop + your laptops
