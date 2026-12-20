@@ -1,5 +1,5 @@
 # Limine: the boot loader (starts Golem from the pendrive or the disk). Built from source.
-./configure -q TOOLCHAIN_FOR_TARGET=llvm --enable-uefi-x86-64 --enable-bios --enable-bios-cd --enable-uefi-cd >/dev/null
+./configure -q CC_FOR_TARGET=clang LD_FOR_TARGET=ld.lld OBJCOPY_FOR_TARGET=llvm-objcopy OBJDUMP_FOR_TARGET=llvm-objdump READELF_FOR_TARGET=llvm-readelf --enable-uefi-x86-64 --enable-bios --enable-bios-cd --enable-uefi-cd >/dev/null
 make -s -j"$(nproc)"
 for f in BOOTX64.EFI limine-bios.sys limine-bios-cd.bin limine-uefi-cd.bin; do install -Dm644 "bin/$f" "$DEST/share/limine/$f"; done
 # The limine tool (writes Limine onto a disk or ISO): static, so it runs anywhere.
