@@ -1,0 +1,3 @@
+# wireless-regdb: which Wi-Fi channels and power each country allows (the kernel reads it; country: IN).
+install -Dm644 regulatory.db "$DEST/lib/firmware/regulatory.db"
+install -Dm644 regulatory.db.p7s "$DEST/lib/firmware/regulatory.db.p7s"

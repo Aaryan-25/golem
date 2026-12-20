@@ -24,5 +24,6 @@ Version 1 is the bare start: it boots to a shell.
 | carapace | tasks from Claude, reports, carapace-update | Carapace Scavenger, static |
 | root | F5 opening the system, F40 network (cable and phone tethering), glue | `init`, `net-up`, `/etc`: ours |
 
-Boot: GRUB for now (F1; Limine later). Everything runs from memory: nothing on the laptop's disk is touched.
+Boot: Limine (F1), built from source. Install: `golem-install DISK` (erases it, only after you type ERASE).
+Wi-Fi: `wifi scan`, `wifi join NAME`. Programs start in their rooms: `/rooms` comes first in PATH. Everything runs from memory: nothing on the laptop's disk is touched.
 Built on GitHub: Actions → "Golem from scratch". The ISO appears under Releases as `scratch-N`.

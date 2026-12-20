@@ -3,6 +3,9 @@
 # curl in its room: secure websites still work, a write outside its room is refused and logged.
 # Saves: the system runs on btrfs in memory, so a save can be made and changes since it seen.
 grep -q golem.test /proc/cmdline || exit 0
+if grep -q golem.install /proc/cmdline; then                  # the install test: onto the pretend disk, then off
+    { GOLEM_ERASE=ERASE golem-install /dev/vda && echo "INSTALL DONE"; } > /dev/ttyS0 2>&1; poweroff -f
+fi
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done
 {
 mask run curl -sfI -m 15 https://api.github.com >/dev/null && echo "ROOM: curl reached a secure website from its room"
@@ -10,6 +13,8 @@ mask run curl -s -m 15 -o /data/curl/page https://api.github.com && [ -s /data/c
 mask run curl -s -m 15 -o /etc/golem/sneaky https://api.github.com; [ -e /etc/golem/sneaky ] || echo "ROOM: curl was refused outside its room"
 grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the refusal is in the log: $(tail -1 /data/mask/refused.log)" ||
     { echo "ROOM: no refusal logged; the kernel's notes:"; dmesg | grep -iE 'audit|landlock' | tail -8; }
+PATH=/rooms:$PATH curl -s -m 15 -o /etc/golem/sneaky2 https://api.github.com; [ -e /etc/golem/sneaky2 ] || echo "ROOM: typing curl starts it in its room (door)"
+[ -s /lib/firmware/regulatory.db ] && command -v wpa_supplicant >/dev/null && echo "WIFI: wpa_supplicant and the country rules are here"
 mask strays >/dev/null && echo "ROOM: still no strays"
 mask -y save first >/dev/null 2>&1 && echo "SAVE: made the save first"
 mask list 2>/dev/null | grep -q first && echo "SAVE: listed"

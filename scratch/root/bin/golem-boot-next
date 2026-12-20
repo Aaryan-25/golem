@@ -1,0 +1,18 @@
+#!/bin/sh
+# golem-boot-next SAVE: Limine starts the save SAVE next time (Mask's  mask load SAVE  uses this).
+# Every save boots with the same kernel; an entry per save is added to /boot/efi/limine.conf as needed.
+set -eu
+name=${1##*/}; CONF=${LIMINE_CONF:-/boot/efi/limine.conf}
+[ -f "$CONF" ] || { echo "golem-boot-next: no $CONF (this isn't an installed Golem)"; exit 1; }
+root=$(sed -n 's/.*golem\.root=\([^ ]*\).*/\1/p' "$CONF" | head -1)
+grep -q "^/Golem 4: $name\$" "$CONF" || cat >> "$CONF" <<ENTRY
+
+/Golem 4: $name
+    protocol: linux
+    path: boot():/vmlinuz
+    module_path: boot():/initramfs.gz
+    cmdline: console=ttyS0 console=tty0 quiet audit=1 cfg80211.ieee80211_regdom=IN golem.root=$root golem.save=$name
+ENTRY
+i=$(grep '^/' "$CONF" | grep -n "^/Golem 4: $name\$" | cut -d: -f1)
+sed -i "s/^default_entry:.*/default_entry: $i/" "$CONF"
+echo "next start: $name"

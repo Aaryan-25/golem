@@ -1,0 +1,32 @@
+#!/bin/sh
+# wifi: Wi-Fi, simply. wpa_supplicant runs in its room; saved networks are in its data folder.
+#   wifi scan          the networks around
+#   wifi join NAME     join one (asks for the password; saved for next time)
+#   wifi status        connected or not, and the address
+#   wifi start         start Wi-Fi (done at start-up when a network is saved)
+D=/data/wpa-supplicant; CONF=$D/networks.conf; CTRL=$D/ctrl
+IF=$(for d in /sys/class/net/*; do [ -d "$d/wireless" ] && { echo "${d##*/}"; break; }; done)
+[ -n "$IF" ] || { echo "wifi: no Wi-Fi card found (see: mask hardware)"; exit 1; }
+[ -f "$CONF" ] || { mkdir -p "$D"; printf 'ctrl_interface=%s\nupdate_config=1\ncountry=IN\n' "$CTRL" > "$CONF"; chmod 600 "$CONF"; }
+cli() { wpa_cli -p "$CTRL" -i "$IF" "$@"; }
+start() {
+    ip link set "$IF" up
+    cli ping >/dev/null 2>&1 || mask run wpa_supplicant -B -i "$IF" -c "$CONF" >/dev/null
+    for i in 1 2 3 4 5; do cli ping >/dev/null 2>&1 && break; sleep 1; done
+    pgrep -f "udhcpc.*-i $IF" >/dev/null || udhcpc -b -q -i "$IF" -s /etc/golem/dhcp >/dev/null 2>&1
+}
+case "${1:-status}" in
+start)  start;;
+scan)   start; cli scan >/dev/null; sleep 4
+        cli scan_results | tail -n +2 | awk -F'\t' '$5 != "" { print $5 "   (" $3 " dBm)" }' | sort -u;;
+join)   [ -n "${2:-}" ] || { echo "which network? (wifi join NAME)"; exit 1; }
+        start
+        printf 'Password for %s (empty for an open network): ' "$2"; stty -echo 2>/dev/null; read -r pw; stty echo 2>/dev/null; echo
+        id=$(cli add_network | tail -1)
+        cli set_network "$id" ssid "\"$2\"" >/dev/null
+        if [ -n "$pw" ]; then cli set_network "$id" psk "\"$pw\"" >/dev/null; else cli set_network "$id" key_mgmt NONE >/dev/null; fi
+        cli enable_network "$id" >/dev/null; cli save_config >/dev/null
+        echo "joining $2 …"; sleep 6; cli status | grep -E '^(ssid|wpa_state)=';;
+status) cli status 2>/dev/null | grep -E '^(ssid|wpa_state|ip_address)=' || echo "Wi-Fi is off (wifi start)";;
+*)      sed -n '2,7p' "$0";;
+esac

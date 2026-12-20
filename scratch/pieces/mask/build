@@ -1,7 +1,7 @@
 # Mask: the map and saves. Built static with musl, so it needs nothing else on the system.
 make -s CC="gcc -static"
 install -Dm755 mask "$DEST/bin/mask"
-install -Dm644 where-is-my-eye/mask.conf "$DEST/etc/mask.conf"
+# (Golem 4 has its own /etc/mask.conf, in the glue)
 install -Dm755 simple-trick/mask-get "$DEST/bin/mask-get"   # mask get (Simple Trick)
 install -Dm755 simple-trick/mask-hardware "$DEST/bin/mask-hardware"   # mask hardware (Simple Trick)
 install -Dm644 mantle-of-lies/rooms.conf "$DEST/etc/mask/rooms.conf"   # the room rules (Mantle of Lies)

@@ -9,6 +9,19 @@ if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
     mkdir -p /dev/pts /run /tmp /root; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run
     echo /sbin/mdev > /proc/sys/kernel/hotplug; mdev -s          # devices (mdevd later)
 
+    disk=$(sed -n 's/.*golem\.root=\([^ ]*\).*/\1/p' /proc/cmdline)
+    save=$(sed -n 's/.*golem\.save=\([^ ]*\).*/\1/p' /proc/cmdline); save=${save:-mainframe}
+    if [ -n "$disk" ]; then                                    # installed: the save on the disk
+        mkdir -p /mnt/new
+        for i in 1 2 3 4 5 6 7 8 9 10; do dev=$(findfs "$disk" 2>/dev/null) && break; sleep 1; mdev -s; done
+        if [ -n "${dev:-}" ] && mount -o subvol="$save" "$dev" /mnt/new && mount "$dev" /mnt/new/saves; then
+            efi=$(findfs LABEL=GOLEMBOOT 2>/dev/null) && mkdir -p /mnt/new/boot/efi && mount "$efi" /mnt/new/boot/efi
+            for m in /proc /sys /dev /run; do mount --move "$m" "/mnt/new$m"; done
+            echo "GOLEM READY (disk: $save)" > /mnt/new/dev/ttyS0 2>/dev/null
+            GOLEM_ON_BTRFS=1 exec switch_root /mnt/new /init
+        fi
+        echo "golem: couldn't start the save $save from the disk; running from memory" > /dev/console
+    fi
     if command -v mkfs.btrfs >/dev/null; then
         mkdir -p /run/ram /mnt/top /mnt/new
         mount -t tmpfs -o size=75% ram /run/ram

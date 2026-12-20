@@ -1,0 +1,3 @@
+what: F40 joins Wi-Fi networks (with the wifi command)
+needs: wireless-regdb
+built-with: musl gcc openssl-libs-static libnl3-static

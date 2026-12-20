@@ -1,7 +1,8 @@
 # profile: what every shell starts with.
-export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ '
+export PATH=/rooms:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ '
 echo "Golem 4: it runs from memory; nothing on the disk is touched. Saves live in memory too."
 echo "  busybox --list   every command    mask help   Mask    poweroff   switch off
   doas carapace task   run the next task (internet by cable or phone USB tethering)
   carapace-update      get the newest Golem
+  wifi scan, wifi join NAME   (programs start in their rooms: see mask rooms)
   mask map, mask rooms, mask get NAME, mask -y save NAME, mask changes NAME"

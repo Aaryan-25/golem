@@ -5,6 +5,7 @@ for d in /sys/class/net/*; do
     ip link set "$n" up && udhcpc -b -q -i "$n" -s /etc/golem/dhcp >/dev/null 2>&1
 done
 ip link set lo up
+[ -f /data/wpa-supplicant/networks.conf ] && wifi start >/dev/null 2>&1   # Wi-Fi: when a network is saved
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done   # wait for an address
 # For the test in the virtual laptop: say whether secure websites work.
 ok=; for try in 1 2 3; do curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 && { ok=1; break; }; sleep 5; done

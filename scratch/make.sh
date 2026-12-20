@@ -6,15 +6,17 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
 export OUT HERE
-apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
+apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf libnl3-dev libnl3-static clang lld llvm nasm mtools ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK"
-ORDER="firmware busybox certificates curl btrfs-progs doas mask carapace glue linux"
+ORDER="firmware wireless-regdb busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace glue linux"
 
 fetch() {                       # get a piece's source into $WORK/NAME/src; sets VER, SRC and SUM for its note
     name=$1; dir=$WORK/$name; mkdir -p "$dir/src"; SUM=-
     set -- $(head -1 "$HERE/pieces/$name/source")
-    if [ "$1" = latest ]; then                  # the newest release in a download folder: latest FOLDER NAME-
-        set -- "$2$(curl -fsSL "$2" | grep -o "$3[0-9.]*\.tar\.xz" | sort -uV | tail -1)" unpinned
+    if [ "$1" = github ]; then                  # the newest GitHub release: github OWNER/REPO FILE-PATTERN
+        set -- "$(curl -fsSL "https://api.github.com/repos/$2/releases/latest" | grep -o "https://[^\"]*/$3" | head -1)" unpinned
+    elif [ "$1" = latest ]; then                  # the newest release in a download folder: latest FOLDER NAME-
+        set -- "$2$(curl -fsSL "$2" | grep -oE "$3[0-9.]*\.tar\.(xz|gz)" | sort -uV | tail -1)" unpinned
     elif [ "$1" = latest-stable ]; then           # Linux: the newest stable release from kernel.org
         set -- "$(curl -fsSL https://www.kernel.org/releases.json | tr ',' '\n' | grep -o 'https://cdn.kernel.org[^"]*linux-[0-9.]*\.tar\.xz' | head -1)" "$2"
     fi
@@ -76,6 +78,19 @@ SEED=$PIECES/seed-alpine-$(cat /etc/alpine-release); mkdir -p "$SEED"
   echo "source: Docker image alpine (on GitHub)"; echo "fingerprint: -"
   echo "built-with: $(for p in gcc musl binutils make; do printf '%s-%s ' "$p" "$(apkver "$p")"; done)"; echo "needs:"
 } > "$SEED/piece"
+
+# Doors: a piece "rooms" with a door for every program that lives in a room: /rooms/curl -> Mask, which
+# runs curl in its room. /rooms comes first in PATH, so typing curl means curl in its room.
+MF=$(folder_of mask); RD=$PIECES/rooms-1; mkdir -p "$RD/rooms"
+printf 'pieces = %s\nrooms = %s/etc/mask/rooms.conf\n' "$PIECES" "$PIECES/$MF" > "$WORK/rooms.conf"
+MASK_CONF=$WORK/rooms.conf "$PIECES/$MF/bin/mask" rooms | grep -v 'no room' | awk 'NF > 1 && $2 ~ /:$/ { print $1 }' |
+while read -r name; do
+    f=$(folder_of "$name"); [ -n "$f" ] && [ -d "$PIECES/$f/bin" ] || continue
+    for b in "$PIECES/$f"/bin/*; do ln -s "/pieces/$MF/bin/mask" "$RD/rooms/${b##*/}"; done
+done
+{ echo "name: rooms"; echo "version: 1"; echo "what: doors: /rooms/NAME starts NAME in its room (Mantle of Lies)"
+  echo "source: made by the glue (scratch/make.sh)"; echo "fingerprint: -"; echo "built-with: "; echo "needs: $MF"; } > "$RD/piece"
+mkdir -p "$ROOT/data/rooms"
 
 # 3. Link every piece's files into place: /bin/curl -> /pieces/curl-8.17.0/bin/curl. Two pieces can't own one path.
 for d in "$PIECES"/*/; do

@@ -1,0 +1,53 @@
+#!/bin/sh
+# golem-install DISK: puts Golem 4 on a disk. ERASES the whole disk, only after you type ERASE.
+#   1. two parts: a small start-up part (FAT, 512 MB: Limine, the kernel) and btrfs for the rest
+#   2. the running system goes onto the btrfs part as the save "mainframe"; saves live beside it
+#   3. Limine starts the mainframe; mask load SAVE makes it start another save next time
+# Without DISK: lists the disks. Tests set GOLEM_ERASE=ERASE instead of typing it.
+set -eu
+DISK=${1:-}
+if [ -z "$DISK" ]; then
+    echo "Disks:"; for d in /sys/block/*; do case "${d##*/}" in loop*|ram*|zram*|sr*) continue;; esac
+        echo "  /dev/${d##*/}  $(( $(cat "$d/size") / 2097152 )) GB  $(cat "$d/device/model" 2>/dev/null || true)"; done
+    echo "Then: golem-install /dev/DISK"; exit 0
+fi
+[ -b "$DISK" ] || { echo "golem-install: $DISK isn't a disk"; exit 1; }
+echo "This ERASES everything on $DISK ($(( $(cat /sys/block/${DISK##*/}/size) / 2097152 )) GB)."
+if [ "${GOLEM_ERASE:-}" != ERASE ]; then printf 'Type ERASE to go on: '; read -r ok; [ "$ok" = ERASE ] || { echo "Nothing done."; exit 1; }; fi
+case "$DISK" in *[0-9]) P=${DISK}p;; *) P=$DISK;; esac
+
+echo "1/4 making the parts …"
+printf 'label: gpt\nsize=512M, type=U\ntype=L\n' | sfdisk -q --wipe always "$DISK"
+sleep 1; mdev -s
+mkfs.vfat -n GOLEMBOOT "${P}1" >/dev/null
+mkfs.btrfs -q -f -L golem "${P}2"
+mkdir -p /run/install/top /run/install/efi
+mount "${P}2" /run/install/top; mount "${P}1" /run/install/efi
+
+echo "2/4 copying the system as the save mainframe …"
+btrfs -q subvolume snapshot -r / /saves/.install
+btrfs send -q /saves/.install | btrfs receive -q /run/install/top
+btrfs -q subvolume snapshot /run/install/top/.install /run/install/top/mainframe
+btrfs -q subvolume delete /run/install/top/.install; btrfs -q subvolume delete /saves/.install
+
+echo "3/4 the start-up part (Limine and the kernel) …"
+iso=$(blkid | sed -n 's|^\([^:]*\):.*LABEL="GOLEM4".*|\1|p' | head -1)
+mkdir -p /run/install/iso; mount -o ro "$iso" /run/install/iso
+cp /run/install/iso/boot/vmlinuz /run/install/iso/boot/initramfs.gz /run/install/efi/
+umount /run/install/iso
+mkdir -p /run/install/efi/EFI/BOOT; cp /share/limine/BOOTX64.EFI /run/install/efi/EFI/BOOT/
+uuid=$(blkid "${P}2" | sed -n 's/.* UUID="\([^"]*\)".*/\1/p')
+cat > /run/install/efi/limine.conf <<CONF
+timeout: 3
+default_entry: 1
+
+/Golem 4: mainframe
+    protocol: linux
+    path: boot():/vmlinuz
+    module_path: boot():/initramfs.gz
+    cmdline: console=ttyS0 console=tty0 quiet audit=1 cfg80211.ieee80211_regdom=IN golem.root=UUID=$uuid golem.save=mainframe
+CONF
+
+echo "4/4 done."
+umount /run/install/efi /run/install/top
+echo "Golem 4 is on $DISK. Take out the pendrive and restart."
