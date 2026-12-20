@@ -3,12 +3,18 @@
 # /pieces/NAME-VERSION, writes its note (/pieces/NAME-VERSION/piece), links its files into place,
 # then checks the map: every link points to a piece that's here, and no file is off the map.
 # Runs in Alpine Linux (musl), on GitHub. A download that isn't pinned yet is printed as  PIN: name sum.
+#   sh make.sh                 everything, one piece after another
+#   sh make.sh build NAME …    only these pieces (GitHub runs several of these side by side)
+#   sh make.sh assemble        the rest, once every piece is built: notes, links, the map check, the image
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
-export OUT HERE
+STATE=$OUT/state                 # what each build tells the notes: its folder, source, parts
+export OUT HERE STATE
+MODE=${1:-all}; [ $# -gt 0 ] && shift
 apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf libnl3-dev libnl3-static clang lld llvm nasm mtools ncurses-dev ncurses-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2 \
     meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync coreutils
-rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs"
+[ "$MODE" = assemble ] || rm -rf "$OUT"
+rm -rf "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs" "$STATE"
 printf 'retry = 6\nretry-all-errors\nretry-delay = 10\n' > "$HOME/.curlrc"     # downloads try again when a site hiccups
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).
@@ -60,13 +66,13 @@ part() {                        # part NAME …: build parts (scratch/parts/NAME
               echo "$p $VER $SRC $SUM" >> "$WORK/parts.done" )
             rm -rf "$WORK/parts/$p"
         fi
-        grep "^$p " "$WORK/parts.done" | sed 's/^/part: /' >> "$WORK/$PIECE.extra"
+        grep "^$p " "$WORK/parts.done" | sed 's/^/part: /' >> "$STATE/$PIECE.extra"
     done
 }
 
 apkver() { awk -v p="$1" '/^P:/ { n = substr($0, 3) } /^V:/ && n == p { sub(/-r[0-9]+$/, "", $0); print substr($0, 3); exit }' /lib/apk/db/installed; }
 about() { sed -n "s/^$2: //p" "$HERE/pieces/$1/about"; }          # one line of a piece's about file
-folder_of() { awk -v n="$1" '$1 == n { print $2 }' "$WORK/folders"; }
+folder_of() { cat "$STATE"/folders-* 2>/dev/null | awk -v n="$1" '$1 == n { print $2 }'; }
 built_with() {                  # Alpine package names -> name-version, as the borrowed compiler had them
     for p in $(about "$1" built-with); do
         v=$(apkver "$p"); printf '%s ' "$p${v:+-$v}"
@@ -74,31 +80,33 @@ built_with() {                  # Alpine package names -> name-version, as the b
 }
 
 # 1. Build each piece into its own folder.
-OFF=$WORK/off-iso; mkdir -p "$OFF"
+OFF=$OUT/off-iso; mkdir -p "$OFF"
 on_iso() { [ "$(about "$1" on-iso)" != no ]; }
 home_of() { if on_iso "$1"; then echo "$PIECES"; else echo "$OFF"; fi; }   # where a piece's folder is made
-for name in $ORDER; do
+case "$MODE" in all) BUILD=$ORDER;; build) BUILD=$*;; assemble) BUILD=;; *) echo "make.sh: all, build NAME …, or assemble"; exit 1;; esac
+for name in $BUILD; do
     echo "== $name"; fetch "$name"
     DEST=$(home_of "$name")/$name-$VER; PIECE=$name; export DEST PIECE; mkdir -p "$DEST"
     trap 'tail -80 "$WORK/logs/$name.log"; echo "$name failed (above: the end of its build log)"' EXIT
     (cd "$WORK/$name/src" && . "$HERE/pieces/$name/build") > "$WORK/logs/$name.log" 2>&1
     trap - EXIT
     grep -h '^ *part \|^PIN:' "$WORK/logs/$name.log" || true
-    echo "$name $name-$VER" >> "$WORK/folders"
-    printf 'source: %s\nfingerprint: %s\n' "$SRC" "$SUM" > "$WORK/$name.from"
+    echo "$name $name-$VER" > "$STATE/folders-$name"
+    printf 'source: %s\nfingerprint: %s\n' "$SRC" "$SUM" > "$STATE/$name.from"
     rm -rf "$WORK/$name"                       # its source isn't needed any more (GitHub's disk is small)
 done
+[ "$MODE" = build ] && exit 0                  # the rest waits for every piece (make.sh assemble)
 
 # 2. Each piece's note. Needs are names in about; here they become the folders that were built.
 for name in $ORDER; do
     f=$(folder_of "$name"); needs=
     for n in $(about "$name" needs); do x=$(folder_of "$n"); needs="$needs ${x:-$n}"; done   # unknown: stays a name (MISSING)
     { echo "name: $name"; echo "version: ${f#"$name"-}"; echo "what: $(about "$name" what)"
-      cat "$WORK/$name.from"
-      echo "built-with: $(built_with "$name")$(sed -n 's/^built-with: \(.*\)\.tar\.xz$/\1 (built from source with it)/p' "$WORK/$name.extra" 2>/dev/null)"
+      cat "$STATE/$name.from"
+      echo "built-with: $(built_with "$name")$(sed -n 's/^built-with: \(.*\)\.tar\.xz$/\1 (built from source with it)/p' "$STATE/$name.extra" 2>/dev/null)"
       echo "built-on: github"
       echo "needs:$needs"
-      grep '^part: ' "$WORK/$name.extra" 2>/dev/null | sort -u     # parts baked inside it: name version source fingerprint
+      grep '^part: ' "$STATE/$name.extra" 2>/dev/null | sort -u     # parts baked inside it: name version source fingerprint
     } > "$(home_of "$name")/$f/piece"
 done
 # What's on the system and where it comes from: /etc/mask/pieces.conf (part of glue, so it's on the map too).

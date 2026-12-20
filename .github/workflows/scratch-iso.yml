@@ -1,4 +1,5 @@
-# Golem from scratch: build every piece (in Alpine, with musl), make the ISO, start it in a virtual laptop, publish.
+# Golem from scratch, in parallel: five builders at once (each makes some pieces, in Alpine, with musl), then
+# one job puts them together into the ISO, then three tests at once in virtual laptops, then it's published.
 name: Golem from scratch
 on:
   workflow_dispatch:
@@ -6,19 +7,48 @@ on:
     paths: ['scratch/**', '.github/workflows/scratch-iso.yml']
 permissions:
   contents: write
+concurrency: { group: scratch, cancel-in-progress: true }      # a newer push stops the older run
 jobs:
-  iso:
+  build:
+    name: build ${{ matrix.group }}
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: base,     pieces: "firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace glue" }
+          - { group: kernel,   pieces: "linux linux-headers" }
+          - { group: desktop,  pieces: "musl wayland mesa xkeyboard-config fonts alsa-lib lantern needle alsa-utils nftables grim wl-clipboard smartmontools" }
+          - { group: compiler, pieces: "binutils make gcc" }
+          - { group: qemu,     pieces: "qemu" }
     steps:
       - uses: actions/checkout@v4
-      - name: Make room on GitHub's disk (Mesa, GCC and QEMU need it)
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost && df -h / | tail -1
-      - name: Build every piece (Alpine, musl)
-        run: docker run --rm -v "$PWD:/w" -w /w alpine:3.21 sh scratch/make.sh
-      - name: Make the ISO (Limine)
+      - name: Build ${{ matrix.pieces }}
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:3.21 sh scratch/make.sh build ${{ matrix.pieces }}
+      - name: Pack them (tar keeps links and permissions)
+        run: sudo tar -C scratch -cf built-${{ matrix.group }}.tar out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: built-${{ matrix.group }}
+          path: built-${{ matrix.group }}.tar
+          retention-days: 3
+
+  iso:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: built-*, merge-multiple: true }
+      - name: Put the pieces together (notes, links, the map check, the start-up image)
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xorriso qemu-system-x86 ovmf >/dev/null
+          for t in built-*.tar; do sudo tar -C scratch -xf "$t"; done
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.21 sh scratch/make.sh assemble
+      - name: Make the ISO (Limine) and the pieces disk
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xorriso >/dev/null
           sudo chown -R "$USER" scratch/out
           L=scratch/out/limine
           cp scratch/out/boot/vmlinuz scratch/out/boot/initramfs.gz scratch/iso/boot/
@@ -28,13 +58,33 @@ jobs:
             -boot-info-table -hfsplus -apm-block-size 2048 --efi-boot boot/limine/limine-uefi-cd.bin -efi-boot-part \
             --efi-boot-image --protective-msdos-label scratch/iso -o golem-scratch.iso 2>&1 | tail -1
           chmod +x $L/limine && $L/limine bios-install golem-scratch.iso
-          ls -lh golem-scratch.iso
           # The pieces disk: every piece (the ones not on the ISO too) and the recipes, for the test's  mask get
           xorriso -as mkisofs -V GOLEMPIECES -R -J -o pieces.iso scratch/out/pieces 2>&1 | tail -1
-      - name: Start it in a virtual laptop (waits for the shell)
+          tar -cf golem.tar golem-scratch.iso pieces.iso scratch/out/boot scratch/out/pieces
+          ls -lh golem-scratch.iso pieces.iso
+      - uses: actions/upload-artifact@v4
+        with: { name: golem, path: golem.tar, retention-days: 3 }
+
+  test:
+    name: test ${{ matrix.test }}
+    needs: iso
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { test: [start, rooms, install] }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: golem }
+      - name: Get the virtual laptop ready
         run: |
+          tar -xf golem.tar
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start it (waits for the shell, and secure websites)
+        if: matrix.test == 'start'
+        run: |
           qemu-system-x86_64 -enable-kvm -m 2048 -cdrom golem-scratch.iso -nic user,model=virtio-net-pci -display none -serial file:serial.log -no-reboot &
           for i in $(seq 1 60); do grep -q "GOLEM READY" serial.log 2>/dev/null && break; sleep 2; done
           grep -q "GOLEM READY" serial.log || { tail -60 serial.log; echo "it did not start"; exit 1; }
@@ -42,15 +92,16 @@ jobs:
           for i in $(seq 1 40); do grep -q "HTTPS OK" serial.log && break; sleep 2; done
           grep -q "HTTPS OK" serial.log || { sed -n '/NET:/,$p' serial.log | head -40; echo "it has no working internet (needed for carapace task)"; exit 1; }
           echo "INTERNET: secure websites work, so carapace task can download"
-          kill %1 || true
-      - name: Rooms and saves - curl fenced in by the kernel, refusals logged, a save and its changes
+      - name: Rooms, saves, the desktop, sound, firewall, the compiler and QEMU rooms
+        if: matrix.test == 'rooms'
         run: |
           qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 6144 -kernel scratch/out/boot/vmlinuz -initrd scratch/out/boot/initramfs.gz \
             -append "console=ttyS0 quiet audit=1 golem.test" -nic user,model=virtio-net-pci -display none -serial file:room.log -no-reboot \
             -drive file=pieces.iso,media=cdrom,readonly=on -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd &
-          for i in $(seq 1 900); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
+          for i in $(seq 1 1200); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
           kill %1 || true
           grep -E "ROOM|SAVE|HARDWARE|WIFI|MEMORY|FIREWALL|LOGS|JOBS|SOUND|DESKTOP|NEEDLE|COMPILER|QEMU|CLIPBOARD|SCREENSHOTS|DISKS|golem:" room.log || true
+          bad=0
           for want in "from its room" "own data folder" "refused outside" "in the log" "no strays" \
                       "made the save" "SAVE: listed" "show the new file" "table written at start-up" \
                       "starts it in its room (door)" "WIFI: wpa_supplicant" \
@@ -58,9 +109,11 @@ jobs:
                       "lantern (the desktop) is running" "lantern-menu (the sand menu) is running" "NEEDLE: running" \
                       "COMPILER: mask get gcc" "gcc built a program" "make was rebuilt here" "QEMU: mask get qemu" \
                       "started as a sealed computer" "its copy was deleted"; do
-            grep -q "$want" room.log || { tail -40 room.log; echo "room test failed: $want"; exit 1; }
+            grep -q "$want" room.log || { echo "MISSING: $want"; bad=1; }
           done
-      - name: Install test - golem-install onto a pretend disk, then start from that disk (UEFI)
+          [ $bad = 0 ] || { tail -60 room.log; exit 1; }
+      - name: Install - golem-install onto a pretend disk, then start from that disk (UEFI)
+        if: matrix.test == 'install'
         run: |
           truncate -s 6G disk.img
           qemu-system-x86_64 -enable-kvm -m 2048 -cdrom golem-scratch.iso -kernel scratch/out/boot/vmlinuz \
@@ -76,9 +129,18 @@ jobs:
           kill %1 || true
           grep -q "GOLEM READY (disk: mainframe)" disk.log || { tail -40 disk.log; echo "it didn't start from the disk"; exit 1; }
           echo "INSTALLED: Golem 4 started from the disk, as the save mainframe"
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: golem }
       - name: Publish it (Releases)
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "scratch-${{ github.run_number }}" golem-scratch.iso scratch/out/pieces/* \
+          tar -xf golem.tar
+          gh release create "scratch-${{ github.run_number }}" golem-scratch.iso scratch/out/pieces/* --repo "${{ github.repository }}" \
             --title "Golem 4 (${{ github.run_number }})" \
             --notes "Golem 4 - built from source, every file on the map, every program in its room, saves on btrfs. The desktop (Lantern), Needle, sound and the firewall are on it; the compiler (mask get gcc) and QEMU rooms (mask get qemu) come from the pieces here. Write golem-scratch.iso to a USB stick (Rufus or dd) and start from it; it runs from memory and touches nothing on the disk. The other files are the pieces, one each, for  mask get NAME ."

@@ -6,7 +6,7 @@ for lib in gmp mpfr mpc isl; do
     [ -n "$f" ] || continue
     curl -fsSL "https://gcc.gnu.org/pub/gcc/infrastructure/$f" | tar -xj 2>/dev/null ||
         curl -fsSL "https://gcc.gnu.org/pub/gcc/infrastructure/$f" | tar -xz
-    ln -s "${f%.tar.*}" "$lib"; echo "part: $lib ${f%.tar.*} https://gcc.gnu.org/pub/gcc/infrastructure/$f -" >> "$WORK/gcc.extra"
+    ln -s "${f%.tar.*}" "$lib"; echo "part: $lib ${f%.tar.*} https://gcc.gnu.org/pub/gcc/infrastructure/$f -" >> "$STATE/gcc.extra"
 done
 mkdir b && cd b
 ../configure --prefix=/usr --build=x86_64-alpine-linux-musl --host=x86_64-alpine-linux-musl --target=x86_64-alpine-linux-musl \

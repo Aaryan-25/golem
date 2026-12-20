@@ -3,7 +3,7 @@
 U=https://cdn.kernel.org/pub/linux/utils/util-linux/
 UD=$(curl -fsSL "$U" | grep -o 'v2\.[0-9]*/' | sort -uV | tail -1)
 UT=$(curl -fsSL "$U$UD" | grep -o 'util-linux-[0-9.]*\.tar\.xz' | sort -uV | tail -1)
-echo "built-with: $UT" > "$WORK/btrfs-progs.extra"
+echo "built-with: $UT" > "$STATE/btrfs-progs.extra"
 mkdir -p ul && curl -fsSL "$U$UD$UT" | tar -xJ -C ul --strip-components=1
 (cd ul && ./configure -q --disable-all-programs --enable-libblkid --enable-libuuid --disable-shared --enable-static \
     --without-econf --without-systemd --without-udev --disable-nls --prefix="$PWD/../ul-out" >/dev/null && make -s -j"$(nproc)" install >/dev/null)
