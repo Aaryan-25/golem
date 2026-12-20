@@ -1,4 +1,11 @@
 # profile: what every shell starts with.
+# HOW IT FITS IN (added notes): read by every login shell (screen 1 after the desktop, and the shells on
+# screens 2, 3 and the serial line, since those start as "-/bin/sh", a login shell).
+# PATH = where typed commands are looked for, in order. /rooms is FIRST, so "curl" finds the door
+# /rooms/curl (which runs curl in its room) before the real /bin/curl. HOME = root's home.
+# PS1 = the prompt (golem:FOLDER#). TZ=IST-5:30 = India time (in this old format, minus means EAST of
+# London, so it's +5:30). XDG_RUNTIME_DIR = where the desktop and its programs keep their sockets.
+# Then the welcome text. (It's one long quoted text over several lines, so no comments can go inside it.)
 export PATH=/rooms:/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ ' TZ=IST-5:30 XDG_RUNTIME_DIR=/run/user/0
 echo "Golem 4: it runs from memory; nothing on the disk is touched. Saves live in memory too."
 echo "  busybox --list   every command    mask help   Mask    poweroff   switch off

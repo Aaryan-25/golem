@@ -1,10 +1,21 @@
 #!/bin/sh
 # tty1: screen 1. The first time after start-up, if there's a graphics chip, the desktop (Lantern) starts.
 # Leave it (its quit key) and you get a shell here. Start it again any time by typing  lantern .
+# HOW IT FITS IN (added notes): inittab's "tty1::respawn" line runs this on screen 1, and again whenever it ends.
+# It sets the same PATH and settings as /etc/profile (rooms first) because the desktop starts before any
+# login shell reads profile.
+# The desktop is started only if ALL of these are true:
+#   /run/golem-desktop-tried doesn't exist (only the FIRST time after start-up, so quitting the desktop gives
+#   you a shell instead of the desktop starting again), there is a graphics card (/dev/dri/card*),
+#   start-up wasn't asked for text only or a test (golem.text / golem.test), and lantern is installed.
+# The marker file is made BEFORE starting, so even if Lantern crashes it isn't retried in a loop.
+# (The two lines of the "if" are joined by a backslash, so no comment can go between them.)
 export PATH=/rooms:/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root XDG_RUNTIME_DIR=/run/user/0 TZ=IST-5:30
 if [ ! -e /run/golem-desktop-tried ] && ls /dev/dri/card* >/dev/null 2>&1 && ! grep -qE 'golem\.(text|test)' /proc/cmdline \
    && command -v lantern >/dev/null; then
     touch /run/golem-desktop-tried
     lantern > /data/lantern/desktop.log 2>&1
 fi
+# Then replace this script with a login shell (exec): screen 1 becomes a normal shell. When you leave it,
+# init starts this script again, which now goes straight to a new shell.
 exec /bin/sh -l

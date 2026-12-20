@@ -1,6 +1,12 @@
 #!/bin/sh
 # lid: closing the lid puts the computer to sleep (F18). Opening it wakes it.
+# HOW IT FITS IN (added notes): a respawn line in inittab, so it runs all the time and init restarts it if it
+# stops. No lid at all (a desktop, or the GitHub virtual laptop): the lid file doesn't exist, so it turns
+# itself into a very long sleep (about 3 years) instead of exiting, because exiting would make init start
+# it again and again.
 for f in /proc/acpi/button/lid/*/state; do [ -e "$f" ] || exec sleep 100000000; done
+# Every 2 seconds, read the lid's state. If it says closed: log it, then "mem" into /sys/power/state puts the
+# computer to sleep (the line waits there until it wakes). After waking, wait 3 s more before checking again.
 while sleep 2; do
     case "$(cat /proc/acpi/button/lid/*/state 2>/dev/null)" in
         *closed*) logger -t lid "lid closed: sleeping"; echo mem > /sys/power/state; sleep 3;;

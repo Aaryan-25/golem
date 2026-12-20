@@ -1,5 +1,10 @@
 # firewall.nft: the firewall's rules (nftables). Nothing comes in unless it's an answer to something this
 # computer asked for. Going out is allowed. Change a line, then:  nft -f /etc/golem/firewall.nft
+# HOW IT FITS IN (added notes): loaded by start at every start-up (before the network comes up), and by
+# net-up again after its no-internet check. "flush ruleset" first removes all old rules, so loading this
+# file twice gives the same result. "inet" = the rules cover both IPv4 and IPv6.
+# "in" chain = traffic coming TO this computer. Rules are checked top to bottom; the first one that
+# matches decides. Nothing matched -> "policy drop" (thrown away silently).
 flush ruleset
 table inet golem {
     chain in {
@@ -9,6 +14,8 @@ table inet golem {
         meta l4proto { icmp, ipv6-icmp } accept      # ping and the network's own notes
         udp dport { 68, 546 } accept                 # getting an address (DHCP)
     }
+    # "forward" chain = traffic passing THROUGH this computer to somewhere else. Golem is not a router, so all of it
+    # is dropped. Going OUT has no chain here, so everything going out is allowed.
     chain forward {
         type filter hook forward priority 0; policy drop;
     }

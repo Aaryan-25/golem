@@ -1,13 +1,28 @@
 #!/bin/sh
 # net-up: wired network or phone USB tethering, on its own. (Wi-Fi comes with the iwd piece.)
+# HOW IT FITS IN (added notes): the second sysinit line in inittab, so init waits for it to finish before
+# the screens start. Uses /etc/golem/dhcp (what to do with an address), /bin/wifi, and the firewall loaded by start.
+# Order: 1. every cable/USB-tethering network device asks for an address  2. the computer's own loopback is
+# switched on  3. Wi-Fi, if a network was saved  4. wait up to 10 s for a name server  5. check secure
+# websites, and print what's wrong if they don't work (for the GitHub test, to the serial line).
+# Step 1: for each network device, skip "lo" (the computer talking to itself) and Wi-Fi cards (they have a
+# "wireless" folder; Wi-Fi is done by wifi start). Switch it on and, if that worked, start udhcpc:
+# -b = keep trying in the background (so a missing cable doesn't hold up start-up), -q = stop once it has
+# an address, -s = the script that sets the address.
 for d in /sys/class/net/*; do
     n=${d##*/}; [ "$n" = lo ] && continue; [ -d "$d/wireless" ] && continue
     ip link set "$n" up && udhcpc -b -q -i "$n" -s /etc/golem/dhcp >/dev/null 2>&1
 done
 ip link set lo up
 [ -f /data/wpa-supplicant/networks.conf ] && wifi start >/dev/null 2>&1   # Wi-Fi: when a network is saved
+# /etc/resolv.conf links to /run/resolv.conf, which dhcp fills when an address arrives. -s = exists and isn't
+# empty. Check every second, at most 10 times, then go on anyway.
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done   # wait for an address
 # For the test in the virtual laptop: say whether secure websites work.
+# Try a secure website up to 3 times (15 s each, 5 s apart). OK -> print "HTTPS OK" on the serial line.
+# Not OK -> print the addresses, routes, name servers, curl's and nslookup's errors and free memory; then try
+# once with the firewall switched off, to see if the firewall is to blame, and load the firewall again;
+# then the kernel's last 15 messages. All of it goes to the serial line (where GitHub's test reads it).
 ok=; for try in 1 2 3; do curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 && { ok=1; break; }; sleep 5; done
 if [ -n "$ok" ]; then echo "HTTPS OK" > /dev/ttyS0
 else { echo "NET: no secure websites"; ip addr; ip route; cat /etc/resolv.conf

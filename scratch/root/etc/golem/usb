@@ -1,5 +1,11 @@
 #!/bin/sh
 # usb: called by mdev when a USB stick's part comes or goes. Opens it at /run/media/NAME.
+# HOW IT FITS IN (added notes): mdev runs this (see /etc/mdev.conf) with $MDEV = the part's name (e.g. sdb1)
+# and $ACTION = add or remove. d = the folder it is opened at.
+# add (or no ACTION, which happens when mdev -s looks at what's already plugged in): make the folder, mount
+# the part there, log it; if mounting fails (a part it can't read), remove the empty folder again.
+# remove: unmount (-l = even if something is still using it, since the stick is gone anyway), remove the
+# folder, log it. exit 0: always report success to mdev.
 d=/run/media/$MDEV
 case "$ACTION" in
     add|"") mkdir -p "$d" && mount "/dev/$MDEV" "$d" 2>/dev/null && logger -t usb "opened $MDEV at $d" || rmdir "$d" 2>/dev/null;;

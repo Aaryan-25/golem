@@ -4,17 +4,38 @@
 #   wifi join NAME     join one (asks for the password; saved for next time)
 #   wifi status        connected or not, and the address
 #   wifi start         start Wi-Fi (done at start-up when a network is saved)
+# HOW IT FITS IN (added notes):
+# - Who runs it: you (wifi scan / join / status), and net-up at start-up ("wifi start", only when a network
+#   has been saved before).
+# - What it uses: wpa_supplicant (the program that talks to Wi-Fi networks; it runs in its room through
+#   "mask run"), wpa_cli (asks wpa_supplicant things through a small socket in CTRL), and udhcpc with
+#   /etc/golem/dhcp (gets an address once connected).
+# - Saved networks: /data/wpa-supplicant/networks.conf (only root can read it: it holds passwords).
 D=/data/wpa-supplicant; CONF=$D/networks.conf; CTRL=$D/ctrl
+# Find the Wi-Fi card: the first network device that has a "wireless" folder. If none: say so and stop.
 IF=$(for d in /sys/class/net/*; do [ -d "$d/wireless" ] && { echo "${d##*/}"; break; }; done)
 [ -n "$IF" ] || { echo "wifi: no Wi-Fi card found (see: mask hardware)"; exit 1; }
+# First use: make the settings file. ctrl_interface = where wpa_cli talks to it; update_config=1 lets
+# "save_config" write joined networks back into it; country=IN = India's Wi-Fi rules (which channels are allowed).
+# chmod 600 = only root can read it.
 [ -f "$CONF" ] || { mkdir -p "$D"; printf 'ctrl_interface=%s\nupdate_config=1\ncountry=IN\n' "$CTRL" > "$CONF"; chmod 600 "$CONF"; }
+# cli …: a shortcut for wpa_cli talking to our wpa_supplicant about our Wi-Fi card.
 cli() { wpa_cli -p "$CTRL" -i "$IF" "$@"; }
+# start: switch the card on; if wpa_supplicant isn't answering (cli ping), start it in its room in the background
+# (-B); wait up to 5 seconds for it to answer; then, if no udhcpc is already running for this card, start one
+# (-b = keep trying in the background, -q = stop once an address is got).
 start() {
     ip link set "$IF" up
     cli ping >/dev/null 2>&1 || mask run wpa_supplicant -B -i "$IF" -c "$CONF" >/dev/null
     for i in 1 2 3 4 5; do cli ping >/dev/null 2>&1 && break; sleep 1; done
     pgrep -f "udhcpc.*-i $IF" >/dev/null || udhcpc -b -q -i "$IF" -s /etc/golem/dhcp >/dev/null 2>&1
 }
+# What you typed decides (nothing typed = status):
+# start = the above. scan = start, ask for a scan, wait 4 s, then list network names (column 5) with their
+# signal (column 3), each name once. join NAME = start, ask the password without showing it (stty -echo), add a
+# network with that name and password (or "no password" for open networks), switch it on, save it, wait 6 s and
+# show whether it connected. status = name, state and address, or "Wi-Fi is off". Anything else: print the
+# help lines (lines 2 to 7 of this file).
 case "${1:-status}" in
 start)  start;;
 scan)   start; cli scan >/dev/null; sleep 4

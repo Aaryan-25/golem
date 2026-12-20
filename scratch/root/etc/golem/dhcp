@@ -1,5 +1,12 @@
 #!/bin/sh
 # dhcp: what udhcpc does with the address it was given.
+# HOW IT FITS IN (added notes): udhcpc (started by net-up or wifi, with -s /etc/golem/dhcp) runs this
+# whenever something happens. $1 says what happened; udhcpc hands over the details in variables:
+# $interface (which device), $ip, $mask (as a number like 24), $router, $dns (name servers).
+# bound/renew (got an address, or the same one again): remove old addresses, set the new one; if a router
+# was given, send all outside traffic through it (only the first router: "${router%% *}");
+# then write the name servers into /run/resolv.conf (": >" empties it first).
+# deconfig (lost the address, or starting over): remove the device's addresses.
 case "$1" in
 bound|renew)
     ip addr flush dev "$interface"; ip addr add "$ip/${mask:-24}" dev "$interface"

@@ -1,2 +1,4 @@
 # Scheduled jobs (F54), read by crond. minute hour day month weekday command
+# (added notes) crond is started by inittab with -c /etc/golem/crontabs, and reads this file because it is
+# named after the user "root". */2 in the minute column = every 2 minutes; * = every hour/day/month/weekday.
 */2 * * * * /etc/golem/battery

@@ -1,6 +1,11 @@
 #!/bin/sh
 # battery: run every two minutes (crontabs/root). Below 10% and not charging: a warning on every screen
 # and in Lantern (F20).
+# HOW IT FITS IN (added notes): crond runs it every 2 minutes (crontabs/root). It warns again every 2 minutes
+# until you plug in. For each battery (BAT0, BAT1 …) that reports a capacity: read its percentage and status.
+# Only if BOTH below 10 AND discharging: warn on all text screens (wall), in the desktop (lantern-menu's
+# notify; it fails quietly if the desktop isn't running), and in the log.
+# exit 0 at the end: crond doesn't need to know about anything going wrong here.
 for b in /sys/class/power_supply/BAT*; do
     [ -e "$b/capacity" ] || continue
     c=$(cat "$b/capacity"); s=$(cat "$b/status")

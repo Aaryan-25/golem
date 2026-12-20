@@ -1,10 +1,25 @@
 #!/bin/sh
 # golem-boot-next SAVE: Limine starts the save SAVE next time (Mask's  mask load SAVE  uses this).
 # Every save boots with the same kernel; an entry per save is added to /boot/efi/limine.conf as needed.
+# HOW IT FITS IN (added notes):
+# - Who runs it: Mask, when you type "mask load SAVE" (mask.conf's "direct = golem-boot-next {path}" line).
+#   You can also run it yourself: golem-boot-next SAVE.
+# - What it changes: only /boot/efi/limine.conf on an INSTALLED Golem (the start-up part golem-install made).
+#   Limine is the start-up menu; it starts whichever entry "default_entry" points to.
+# - Order: 1. check the file exists  2. read which disk the system lives on  3. add an entry for this save if
+#   there isn't one yet  4. make that entry the default  5. say so.
+# - Tests can point LIMINE_CONF at another file instead of the real one.
 set -eu
+# "${1##*/}" keeps only the last part of what was given, so a full path like /saves/work becomes just "work".
 name=${1##*/}; CONF=${LIMINE_CONF:-/boot/efi/limine.conf}
+# If there's no limine.conf, we're on the pendrive (nothing is installed), so there's nothing to change: stop.
 [ -f "$CONF" ] || { echo "golem-boot-next: no $CONF (this isn't an installed Golem)"; exit 1; }
+# Copy the golem.root=… value (which disk holds the saves) from the first entry already in the file, so the
+# new entry starts from the same disk.
 root=$(sed -n 's/.*golem\.root=\([^ ]*\).*/\1/p' "$CONF" | head -1)
+# If no line is exactly "/Golem 4: SAVE" yet, add a new entry at the end of the file (the lines up to ENTRY).
+# It uses the same kernel and start-up image as every other save; only golem.save=SAVE differs, and that tells
+# /init which save to start. (No comments can go inside the entry text itself: they'd be written into the file.)
 grep -q "^/Golem 4: $name\$" "$CONF" || cat >> "$CONF" <<ENTRY
 
 /Golem 4: $name
@@ -13,6 +28,10 @@ grep -q "^/Golem 4: $name\$" "$CONF" || cat >> "$CONF" <<ENTRY
     module_path: boot():/initramfs.gz
     cmdline: console=ttyS0 console=tty0 quiet audit=1 cfg80211.ieee80211_regdom=IN golem.root=$root golem.save=$name
 ENTRY
+# Limine counts entries from 1, in the order they appear. Take only the entry lines (they start with "/"),
+# number them (grep -n), and pick the number of this save's entry.
+# Then rewrite the "default_entry:" line to that number, so the next start picks this save.
+# If the file has no default_entry line, nothing changes (the installer always writes one).
 i=$(grep '^/' "$CONF" | grep -n "^/Golem 4: $name\$" | cut -d: -f1)
 sed -i "s/^default_entry:.*/default_entry: $i/" "$CONF"
 echo "next start: $name"

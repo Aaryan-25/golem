@@ -1,5 +1,17 @@
 # inittab: what BusyBox's init starts. The desktop (or a shell) on screen 1, shells on screens 2 and 3
 # (Ctrl+Alt+F2, F3) and on the serial line.
+# HOW IT FITS IN (added notes): BusyBox's init is the first program; /init (the start-up script) hands over
+# to it after setting up the system in memory. Each line is  SCREEN::WHEN:COMMAND  (empty screen = no screen).
+# WHEN, in the order init uses them:
+#   sysinit  = run first, one after another, each waited for (start, then net-up, then the hardware table)
+#   once     = run once, not waited for (the GitHub test; it exits at once on a normal start)
+#   respawn  = keep running; started again if it stops (logs, scheduled jobs, the lid watcher, screen 1, serial)
+#   askfirst = shows "press Enter" first, then a shell (screens 2 and 3)
+#   ctrlaltdel = what Ctrl+Alt+Del does; shutdown = run when switching off (unmount everything, or make it
+#   read-only).
+# Order matters: net-up comes after start, so the firewall is up before the network is.
+# syslogd: -n = stay in front (so init can watch it), -O = the log file, -s 200 -b 2 = keep it to 200 KB,
+# with 2 older copies. crond: -f = in front, -c = where the job lists are (crontabs/root).
 ::sysinit:/etc/golem/start
 ::sysinit:/etc/golem/net-up
 ::sysinit:/bin/sh -c "mask hardware >/dev/null 2>&1"

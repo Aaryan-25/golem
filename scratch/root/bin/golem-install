@@ -4,19 +4,37 @@
 #   2. the running system goes onto the btrfs part as the save "mainframe"; saves live beside it
 #   3. Limine starts the mainframe; mask load SAVE makes it start another save next time
 # Without DISK: lists the disks. Tests set GOLEM_ERASE=ERASE instead of typing it.
+# HOW IT FITS IN (added notes):
+# - Who runs it: you, from a shell on the pendrive (doas golem-install /dev/DISK). The GitHub install test
+#   runs it too (room-test, with GOLEM_ERASE=ERASE so nobody has to type).
+# - What it needs: the running pendrive system (its / is btrfs in memory, with /saves), the pendrive itself
+#   (found by its label GOLEM4, for the kernel and start-up image), and /share/limine/BOOTX64.EFI.
+# - After it: the laptop starts from the disk with Limine; golem-boot-next adds more saves to its menu.
+# set -eu: stop at the first failure (a half-done install is safer than carrying on blindly).
 set -eu
 DISK=${1:-}
+# No disk given: list the disks so you can pick one, then stop. Skipped: loop*, ram*, zram* (made in memory,
+# not real disks) and sr* (CD drives). Size: the kernel counts in 512-byte blocks; / 2097152 turns that into GB.
 if [ -z "$DISK" ]; then
     echo "Disks:"; for d in /sys/block/*; do case "${d##*/}" in loop*|ram*|zram*|sr*) continue;; esac
         echo "  /dev/${d##*/}  $(( $(cat "$d/size") / 2097152 )) GB  $(cat "$d/device/model" 2>/dev/null || true)"; done
     echo "Then: golem-install /dev/DISK"; exit 0
 fi
+# Safety checks, in order: is it really a disk (-b = a block device)? Then show the size and ask you to type
+# ERASE. Anything else typed = "Nothing done." and stop. (Tests skip the question with GOLEM_ERASE=ERASE.)
 [ -b "$DISK" ] || { echo "golem-install: $DISK isn't a disk"; exit 1; }
 echo "This ERASES everything on $DISK ($(( $(cat /sys/block/${DISK##*/}/size) / 2097152 )) GB)."
 if [ "${GOLEM_ERASE:-}" != ERASE ]; then printf 'Type ERASE to go on: '; read -r ok; [ "$ok" = ERASE ] || { echo "Nothing done."; exit 1; }; fi
+# Partition names: disks whose name ends in a digit (nvme0n1, mmcblk0) put a "p" before the part number
+# (nvme0n1p1); others don't (sda1). P is the name to add 1 or 2 to.
 case "$DISK" in *[0-9]) P=${DISK}p;; *) P=$DISK;; esac
 
 echo "1/4 making the parts …"
+# Step 1: a new GPT partition table with two parts: part 1 = 512 MB, type U (EFI start-up part),
+# part 2 = the rest, type L (Linux). --wipe always clears old signatures.
+# "sleep 1; mdev -s" gives the kernel a moment, then makes the /dev entries for the new parts.
+# Part 1 gets FAT (what the laptop's firmware can read), labelled GOLEMBOOT; part 2 gets btrfs, labelled golem.
+# Both are mounted under /run/install so the next steps can fill them.
 printf 'label: gpt\nsize=512M, type=U\ntype=L\n' | sfdisk -q --wipe always "$DISK"
 sleep 1; mdev -s
 mkfs.vfat -n GOLEMBOOT "${P}1" >/dev/null
@@ -25,18 +43,27 @@ mkdir -p /run/install/top /run/install/efi
 mount "${P}2" /run/install/top; mount "${P}1" /run/install/efi
 
 echo "2/4 copying the system as the save mainframe …"
+# Step 2: copy the running system. btrfs can only send read-only snapshots, so:
+# take a read-only snapshot of / (called .install) -> send it to the new disk -> there, make a normal
+# (writable) snapshot of it called "mainframe" -> delete both .install copies (they were only for the move).
 btrfs -q subvolume snapshot -r / /saves/.install
 btrfs send -q /saves/.install | btrfs receive -q /run/install/top
 btrfs -q subvolume snapshot /run/install/top/.install /run/install/top/mainframe
 btrfs -q subvolume delete /run/install/top/.install; btrfs -q subvolume delete /saves/.install
 
 echo "3/4 the start-up part (Limine and the kernel) …"
+# Step 3: find the pendrive by its label GOLEM4 (blkid lists every part and its label), mount it read-only,
+# copy the kernel (vmlinuz) and start-up image (initramfs.gz) to the start-up part, and put Limine there as
+# EFI/BOOT/BOOTX64.EFI (the name the laptop's firmware looks for by itself).
+# Then read the new btrfs part's UUID (its unique id) so /init can find it later at every start.
 iso=$(blkid | sed -n 's|^\([^:]*\):.*LABEL="GOLEM4".*|\1|p' | head -1)
 mkdir -p /run/install/iso; mount -o ro "$iso" /run/install/iso
 cp /run/install/iso/boot/vmlinuz /run/install/iso/boot/initramfs.gz /run/install/efi/
 umount /run/install/iso
 mkdir -p /run/install/efi/EFI/BOOT; cp /share/limine/BOOTX64.EFI /run/install/efi/EFI/BOOT/
 uuid=$(blkid "${P}2" | sed -n 's/.* UUID="\([^"]*\)".*/\1/p')
+# Write Limine's menu with one entry, the mainframe save. golem.root=UUID=… says which disk;
+# golem.save=mainframe says which save. (No comments inside the menu text: they'd be written into it.)
 cat > /run/install/efi/limine.conf <<CONF
 timeout: 3
 default_entry: 1
@@ -48,6 +75,7 @@ default_entry: 1
     cmdline: console=ttyS0 console=tty0 quiet audit=1 cfg80211.ieee80211_regdom=IN golem.root=UUID=$uuid golem.save=mainframe
 CONF
 
+# Step 4: unmount both parts (so everything is written to the disk), and tell you what to do next.
 echo "4/4 done."
 umount /run/install/efi /run/install/top
 echo "Golem 4 is on $DISK. Take out the pendrive and restart."
