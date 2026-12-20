@@ -13,8 +13,8 @@ ORDER="firmware wireless-regdb busybox certificates curl btrfs-progs util-linux 
 fetch() {                       # get a piece's source into $WORK/NAME/src; sets VER, SRC and SUM for its note
     name=$1; dir=$WORK/$name; mkdir -p "$dir/src"; SUM=-
     set -- $(head -1 "$HERE/pieces/$name/source")
-    if [ "$1" = github ]; then                  # the newest GitHub release: github OWNER/REPO FILE-PATTERN
-        set -- "$(curl -fsSL "https://api.github.com/repos/$2/releases/latest" | grep -o "https://[^\"]*/$3" | head -1)" unpinned
+    if [ "$1" = release ]; then                 # the newest release from a releases address: release API-URL FILE-PATTERN
+        set -- "$(curl -fsSL "$2" | grep -o "https://[^\"]*/$3" | head -1)" unpinned
     elif [ "$1" = latest ]; then                  # the newest release in a download folder: latest FOLDER NAME-
         set -- "$2$(curl -fsSL "$2" | grep -oE "$3[0-9.]*\.tar\.(xz|gz)" | sort -uV | tail -1)" unpinned
     elif [ "$1" = latest-stable ]; then           # Linux: the newest stable release from kernel.org
