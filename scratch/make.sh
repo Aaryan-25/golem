@@ -9,6 +9,7 @@ export OUT HERE
 apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf libnl3-dev libnl3-static clang lld llvm nasm mtools ncurses-dev ncurses-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2 \
     meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync coreutils
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs"
+printf 'retry = 6\nretry-all-errors\nretry-delay = 10\n' > "$HOME/.curlrc"     # downloads try again when a site hiccups
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).
 ORDER="firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace
