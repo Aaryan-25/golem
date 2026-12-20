@@ -1,7 +1,7 @@
 # Golem from scratch
 
 The new OS, built from pieces, with no Guix or Nix underneath. Each piece is a folder in `pieces/`:
-`source` says where it comes from (address and sha256 checksum), `build` says how it's built.
+`source` says where it comes from (address and sha256 checksum; "unpinned" until the first build prints it), `build` says how it's built.
 `make.sh` builds them in order into one bootable ISO. Swap a piece by changing its folder.
 
 Version 1 is the bare start: it boots to a shell.
