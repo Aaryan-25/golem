@@ -3,7 +3,7 @@
 # Runs in Alpine Linux (musl), on GitHub. A piece's checksum that isn't pinned yet is printed as  PIN: name sum.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; export OUT
-apk add -q build-base linux-headers bc bison flex perl elfutils-dev openssl-dev xz curl git cpio diffutils findutils tar bzip2
+apk add -q bash build-base linux-headers bc bison flex perl elfutils-dev openssl-dev xz curl git cpio diffutils findutils tar bzip2
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$OUT/root" "$WORK"
 
 fetch() {                                   # get a piece's source into $WORK/NAME
