@@ -15,7 +15,7 @@ apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev z
     meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync coreutils
 [ "$MODE" = assemble ] || rm -rf "$OUT"
 rm -rf "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs" "$STATE"
-printf 'retry = 6\nretry-all-errors\nretry-delay = 10\n' > "$HOME/.curlrc"     # downloads try again when a site hiccups
+printf 'retry = 6\nretry-all-errors\nretry-delay = 10\nconnect-timeout = 20\n' > "$HOME/.curlrc"     # downloads try again when a site hiccups
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).
 ORDER="firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace
