@@ -15,5 +15,6 @@ mask -y save first >/dev/null 2>&1 && echo "SAVE: made the save first"
 mask list 2>/dev/null | grep -q first && echo "SAVE: listed"
 echo hello > /shared/documents/note.txt
 mask changes first 2>/dev/null | grep -q note.txt && echo "SAVE: changes since first show the new file"
+[ -s /data/mask/hardware.conf ] && echo "HARDWARE: table written at start-up ($(grep -vc '^#' /data/mask/hardware.conf) devices)" && mask hardware | sed 's/^/HARDWARE: /'
 echo "ROOM TEST DONE"
 } > /dev/ttyS0 2>&1

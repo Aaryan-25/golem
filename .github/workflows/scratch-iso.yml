@@ -38,9 +38,9 @@ jobs:
             -append "console=ttyS0 quiet audit=1 golem.test" -nic user,model=virtio-net-pci -display none -serial file:room.log -no-reboot &
           for i in $(seq 1 60); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
           kill %1 || true
-          grep -E "ROOM|SAVE|golem:" room.log || true
+          grep -E "ROOM|SAVE|HARDWARE|golem:" room.log || true
           for want in "from its room" "own data folder" "refused outside" "in the log" "no strays" \
-                      "made the save" "SAVE: listed" "show the new file"; do
+                      "made the save" "SAVE: listed" "show the new file" "table written at start-up"; do
             grep -q "$want" room.log || { tail -40 room.log; echo "room test failed: $want"; exit 1; }
           done
       - name: Publish it (Releases)
