@@ -1,5 +1,5 @@
 # util-linux: sfdisk only (makes the disk's parts when installing). Static, with musl.
-./configure -q --disable-all-programs --enable-fdisks --enable-libfdisk --enable-libsmartcols --enable-libuuid \
+./configure -q --disable-all-programs --enable-fdisks --disable-cfdisk --enable-libfdisk --enable-libsmartcols --enable-libuuid \
     --enable-libblkid --disable-shared --enable-static --without-econf --without-systemd --without-udev \
     --without-ncurses --without-tinfo --without-readline --disable-nls >/dev/null
 make -s -j"$(nproc)" sfdisk LDFLAGS=-all-static
