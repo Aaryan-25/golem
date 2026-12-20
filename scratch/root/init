@@ -1,9 +1,32 @@
 #!/bin/sh
-# init: the very first program (from the start-up image). Mounts the basics, finds the devices,
-# then hands over to BusyBox's init, which starts the shells (see /etc/inittab).
-mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
-mkdir -p /dev/pts /run /tmp /root; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run
-echo /sbin/mdev > /proc/sys/kernel/hotplug; mdev -s          # devices (mdevd later)
+# init: the very first program (from the start-up image).
+#  1. mounts the basics and finds the devices
+#  2. saves on the pendrive: makes a btrfs space in memory, copies the system into it as the save
+#     "mainframe", and moves in, with every save under /saves (nothing on the laptop's disk is touched)
+#  3. hands over to BusyBox's init, which starts the shells (see /etc/inittab)
+if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
+    mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
+    mkdir -p /dev/pts /run /tmp /root; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run
+    echo /sbin/mdev > /proc/sys/kernel/hotplug; mdev -s          # devices (mdevd later)
+
+    if command -v mkfs.btrfs >/dev/null; then
+        mkdir -p /run/ram /mnt/top /mnt/new
+        mount -t tmpfs -o size=75% ram /run/ram
+        truncate -s 8G /run/ram/golem.btrfs                     # grows only as it fills
+        mkfs.btrfs -q /run/ram/golem.btrfs && mount -o loop /run/ram/golem.btrfs /mnt/top &&
+        btrfs -q subvolume create /mnt/top/mainframe && {
+            for d in /*; do case "$d" in /proc|/sys|/dev|/run|/tmp|/mnt) ;; *) cp -a "$d" /mnt/top/mainframe/ ;; esac; done
+            mkdir -p /mnt/top/mainframe/proc /mnt/top/mainframe/sys /mnt/top/mainframe/dev \
+                     /mnt/top/mainframe/run /mnt/top/mainframe/tmp /mnt/top/mainframe/saves
+            mount -o subvol=mainframe "$(losetup -a | sed -n 's|^\(/dev/loop[0-9]*\):.*|\1|p' | head -1)" /mnt/new &&
+            mount --move /mnt/top /mnt/new/saves && {
+                for m in /proc /sys /dev /run; do mount --move "$m" "/mnt/new$m"; done
+                GOLEM_ON_BTRFS=1 exec switch_root /mnt/new /init
+            }
+        }
+        echo "golem: saves couldn't be set up in memory; running without them" > /dev/console
+    fi
+fi
 hostname golem
 echo "GOLEM READY" > /dev/ttyS0 2>/dev/null                    # (for the test in the virtual laptop)
 exec /sbin/init

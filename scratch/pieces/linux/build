@@ -1,7 +1,7 @@
 # Linux: the default x86_64 setup, plus every driver the Dell and the Asus need, built in (no modules yet).
 make -s x86_64_defconfig
 make -s kvm_guest.config                                   # so the GitHub virtual laptop can start it too
-for o in BTRFS_FS VFAT_FS FAT_FS ISO9660_FS EXFAT_FS NLS_ISO8859_1 NLS_CODEPAGE_437 ZRAM \
+for o in BTRFS_FS BLK_DEV_LOOP VFAT_FS FAT_FS ISO9660_FS EXFAT_FS NLS_ISO8859_1 NLS_CODEPAGE_437 ZRAM \
          BLK_DEV_NVME SATA_AHCI USB_XHCI_HCD USB_STORAGE USB_UAS MMC MMC_SDHCI MMC_SDHCI_PCI \
          HID_GENERIC USB_HID I2C_HID_ACPI I2C_DESIGNWARE_PLATFORM I2C_DESIGNWARE_PCI PINCTRL_BROXTON PINCTRL_CANNONLAKE \
          INPUT_EVDEV KEYBOARD_ATKBD MOUSE_PS2 DRM DRM_I915 DRM_SIMPLEDRM FB FRAMEBUFFER_CONSOLE \

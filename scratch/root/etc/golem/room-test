@@ -1,6 +1,7 @@
 #!/bin/sh
 # room-test: runs only when the system is started with golem.test (GitHub's virtual laptop does this).
 # curl in its room: secure websites still work, a write outside its room is refused and logged.
+# Saves: the system runs on btrfs in memory, so a save can be made and changes since it seen.
 grep -q golem.test /proc/cmdline || exit 0
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done
 {
@@ -9,5 +10,9 @@ mask run curl -s -m 15 -o /data/curl/page https://api.github.com && [ -s /data/c
 mask run curl -s -m 15 -o /etc/golem/sneaky https://api.github.com; [ -e /etc/golem/sneaky ] || echo "ROOM: curl was refused outside its room"
 grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the refusal is in the log: $(tail -1 /data/mask/refused.log)"
 mask strays >/dev/null && echo "ROOM: still no strays"
+mask -y save first >/dev/null 2>&1 && echo "SAVE: made the save first"
+mask list 2>/dev/null | grep -q first && echo "SAVE: listed"
+echo hello > /shared/documents/note.txt
+mask changes first 2>/dev/null | grep -q note.txt && echo "SAVE: changes since first show the new file"
 echo "ROOM TEST DONE"
 } > /dev/ttyS0 2>&1

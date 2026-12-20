@@ -6,14 +6,16 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
 export OUT HERE
-apk add -q bash build-base openssl-dev openssl-libs-static zlib-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
+apk add -q bash build-base openssl-dev openssl-libs-static zlib-static util-linux-dev util-linux-static lzo-dev zstd-dev zstd-static pkgconf ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK"
-ORDER="firmware busybox certificates curl doas mask carapace glue linux"
+ORDER="firmware busybox certificates curl btrfs-progs doas mask carapace glue linux"
 
 fetch() {                       # get a piece's source into $WORK/NAME/src; sets VER, SRC and SUM for its note
     name=$1; dir=$WORK/$name; mkdir -p "$dir/src"; SUM=-
     set -- $(head -1 "$HERE/pieces/$name/source")
-    if [ "$1" = latest-stable ]; then           # Linux: the newest stable release from kernel.org
+    if [ "$1" = latest ]; then                  # the newest release in a download folder: latest FOLDER NAME-
+        set -- "$2$(curl -fsSL "$2" | grep -o "$3[0-9.]*\.tar\.xz" | sort -uV | tail -1)" unpinned
+    elif [ "$1" = latest-stable ]; then           # Linux: the newest stable release from kernel.org
         set -- "$(curl -fsSL https://www.kernel.org/releases.json | tr ',' '\n' | grep -o 'https://cdn.kernel.org[^"]*linux-[0-9.]*\.tar\.xz' | head -1)" "$2"
     fi
     case "$1" in
@@ -27,7 +29,7 @@ fetch() {                       # get a piece's source into $WORK/NAME/src; sets
     alpine) VER=$(apkver "$2"); SRC="Alpine package $2";;
     *)      curl -fsSL -o "$dir/archive" "$1"
             sum=$(sha256sum "$dir/archive" | cut -d' ' -f1); SRC=$1; SUM="sha256 $sum"
-            VER=$(basename "$1" | sed -E 's/\.tar\..*$//; s/^[^0-9]*-([0-9])/\1/')
+            VER=$(basename "$1" | sed -E 's/\.tar\..*$//; s/^[^0-9]*-v?([0-9])/\1/')
             if [ "$2" = unpinned ]; then echo "PIN: $name $sum"
             elif [ "$2" != "$sum" ]; then echo "$name: checksum doesn't match: refusing it"; exit 1; fi
             tar -xf "$dir/archive" -C "$dir/src" --strip-components=1;;
@@ -60,6 +62,11 @@ for name in $ORDER; do
       cat "$WORK/$name.from"; echo "built-with: $(built_with "$name")"; echo "needs:$needs"
     } > "$PIECES/$f/piece"
 done
+# What's on the system and where it comes from: /etc/mask/pieces.conf (part of glue, so it's on the map too).
+G=$PIECES/$(folder_of glue); mkdir -p "$G/etc/mask"
+{ echo "# pieces.conf: name  version  folder  built-on  source"
+  for name in $ORDER; do f=$(folder_of "$name"); echo "$name ${f#"$name"-} $f github $(sed -n 's/^source: //p' "$PIECES/$f/piece" | cut -d' ' -f1)"; done
+} > "$G/etc/mask/pieces.conf"
 # The seed: the borrowed compiler that built every piece. Not on this system, but on the map.
 SEED=$PIECES/seed-alpine-$(cat /etc/alpine-release); mkdir -p "$SEED"
 { echo "name: seed"; echo "version: alpine-$(cat /etc/alpine-release)"
@@ -87,6 +94,11 @@ MASK="$PIECES/$(folder_of mask)/bin/mask"
 printf 'from = %s\n' "$ROOT" > "$WORK/mask.conf"
 MASK_CONF=$WORK/mask.conf "$MASK" strays         # stops the build if a file belongs to no piece
 MASK_CONF=$WORK/mask.conf "$MASK" map            # stops the build if a link is MISSING
+
+# 6. Each piece on its own, for  mask get NAME : NAME-VERSION.tar.gz, and their fingerprints (pieces.sums).
+mkdir -p "$OUT/pieces"
+for d in "$PIECES"/*/; do f=$(basename "$d"); tar -czf "$OUT/pieces/$f.tar.gz" -C "$PIECES" "$f"; done
+(cd "$OUT/pieces" && sha256sum *.tar.gz > pieces.sums)
 
 (cd "$ROOT" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$OUT/boot/initramfs.gz"
 ls -lh "$OUT/boot"

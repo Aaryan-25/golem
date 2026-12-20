@@ -1,4 +1,4 @@
-# Golem from scratch
+# Golem 4 (built from scratch)
 
 The new OS, built from pieces, with no Guix or Nix underneath. `make.sh` is the glue: every piece is built into
 its own folder on the system, `/pieces/NAME-VERSION/`, with a note (`piece`) saying what it does, where it came
