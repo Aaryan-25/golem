@@ -7,5 +7,6 @@ done
 ip link set lo up
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done   # wait for an address
 # For the test in the virtual laptop: say whether secure websites work.
-if curl -sfI -m 15 https://api.github.com >/dev/null 2>/tmp/net-error; then echo "HTTPS OK" > /dev/ttyS0
+ok=; for try in 1 2 3; do curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 && { ok=1; break; }; sleep 5; done
+if [ -n "$ok" ]; then echo "HTTPS OK" > /dev/ttyS0
 else { echo "NET: no secure websites"; ip addr; ip route; cat /etc/resolv.conf; curl -sI -m 15 https://api.github.com 2>&1 | head -3; } > /dev/ttyS0 2>&1; fi
