@@ -1,4 +1,4 @@
-# Golem from scratch, in parallel: five builders at once (each makes some pieces, in Alpine, with musl), then
+# Golem from scratch, in parallel: seven builders at once (each makes some pieces, in Alpine, with musl), then
 # one job puts them together into the ISO, then three tests at once in virtual laptops, then it's published.
 name: Golem from scratch
 on:
@@ -17,9 +17,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { group: base,     pieces: "firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace glue" }
+          - { group: base,     pieces: "firmware wireless-regdb microcode busybox certificates limine doas mask carapace glue" }
+          - { group: net,      pieces: "curl btrfs-progs util-linux wpa-supplicant" }
           - { group: kernel,   pieces: "linux linux-headers" }
-          - { group: desktop,  pieces: "musl wayland mesa xkeyboard-config fonts alsa-lib lantern needle alsa-utils nftables grim wl-clipboard smartmontools" }
+          - { group: desktop,  pieces: "musl wayland mesa xkeyboard-config fonts alsa-lib lantern needle alsa-utils grim wl-clipboard" }
+          - { group: tools,    pieces: "nftables smartmontools" }
           - { group: compiler, pieces: "binutils make gcc" }
           - { group: qemu,     pieces: "qemu" }
     steps:
