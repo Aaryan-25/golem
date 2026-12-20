@@ -19,6 +19,13 @@ Every bug found, what caused it and how it was fixed, in plain words. Newest nig
 | 9 | Mask (`mask get`) | An upgrade could leave a piece half-installed. | The old version was removed before checking whether the new files clash with another piece. | Clashes are checked first; if there is one, nothing is changed. |
 | 10 | Mask (`mask get`) | An upgrade could stop halfway, silently. | A check written as "X && remove" counted the last "no" as a failure, and the script stops on failures. | Written as "if X, remove". |
 | 11 | Mask (`mask hardware`) | On a fresh system the hardware table couldn't be written. | Its folder `/data/mask` didn't exist yet. | It makes the folder first. |
+| 12 | Start-up image | Intel's processor fixes (microcode) were never in the start-up image; the file was empty. | It was read through links that point to /pieces, which only exists on Golem itself, not on the build machine, and errors were hidden. | Read straight from the microcode piece; the build stops if it's missing. |
+| 13 | Internet at start (`net-up`) | With no internet, start-up waited about 45 s, and the firewall test could leave it off. | The website check ran in the start-up line, and switched the firewall off even with no network. | The check runs in the background; the firewall test only happens when there is a network. |
+| 14 | Internet (`net-up`, `wifi`) | The connection could drop after a while on some networks. | The address helper (udhcpc) quit after getting an address, so it never renewed it. | It stays running and renews the address. |
+| 15 | `golem-install` | It could erase the pendrive Golem runs from, and failed halfway if the pendrive wasn't found. | No checks before erasing. | It refuses the pendrive itself, and checks the pendrive is there before erasing anything. |
+| 16 | `wifi join` | A password under 8 letters failed with no message. | Wi-Fi itself refuses it silently. | It says so, and changes nothing. |
+| 17 | Lantern (desktop) | With Num Lock or Caps Lock on, shortcuts (Super+q …) stopped working. | The lock keys counted as extra keys held down. | Lock keys are left out when matching shortcuts. |
+| 18 | Lantern (settings) | A live page (e.g. "Networks nearby", every 15 s) wiped a Wi-Fi password while you typed it. | It re-read itself on a timer, typing or not. | It waits while you type in it. |
 
 ### Being looked at
 

@@ -23,6 +23,12 @@ fi
 # Safety checks, in order: is it really a disk (-b = a block device)? Then show the size and ask you to type
 # ERASE. Anything else typed = "Nothing done." and stop. (Tests skip the question with GOLEM_ERASE=ERASE.)
 [ -b "$DISK" ] || { echo "golem-install: $DISK isn't a disk"; exit 1; }
+# Two checks before anything is erased: the Golem pendrive (label GOLEM4) must be found, because its start-up
+# files are copied in step 3; and the disk chosen must not be that pendrive itself.
+blkid | grep -q 'LABEL="GOLEM4"' || { echo "golem-install: can't find the Golem pendrive (label GOLEM4): start from it to install"; exit 1; }
+for part in "$DISK" "$DISK"[0-9]* "${DISK}p"[0-9]*; do
+    [ -b "$part" ] && blkid "$part" 2>/dev/null | grep -q 'LABEL="GOLEM4"' && { echo "golem-install: $DISK is the pendrive Golem runs from; pick the laptop's disk"; exit 1; }
+done
 echo "This ERASES everything on $DISK ($(( $(cat /sys/block/${DISK##*/}/size) / 2097152 )) GB)."
 if [ "${GOLEM_ERASE:-}" != ERASE ]; then printf 'Type ERASE to go on: '; read -r ok; [ "$ok" = ERASE ] || { echo "Nothing done."; exit 1; }; fi
 # Partition names: disks whose name ends in a digit (nvme0n1, mmcblk0) put a "p" before the part number

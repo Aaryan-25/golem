@@ -23,12 +23,12 @@ IF=$(for d in /sys/class/net/*; do [ -d "$d/wireless" ] && { echo "${d##*/}"; br
 cli() { wpa_cli -p "$CTRL" -i "$IF" "$@"; }
 # start: switch the card on; if wpa_supplicant isn't answering (cli ping), start it in its room in the background
 # (-B); wait up to 5 seconds for it to answer; then, if no udhcpc is already running for this card, start one
-# (-b = keep trying in the background, -q = stop once an address is got).
+# (-b = keep trying in the background; it stays running afterwards to renew the address before it runs out).
 start() {
     ip link set "$IF" up
     cli ping >/dev/null 2>&1 || mask run wpa_supplicant -B -i "$IF" -c "$CONF" >/dev/null
     for i in 1 2 3 4 5; do cli ping >/dev/null 2>&1 && break; sleep 1; done
-    pgrep -f "udhcpc.*-i $IF" >/dev/null || udhcpc -b -q -i "$IF" -s /etc/golem/dhcp >/dev/null 2>&1
+    pgrep -f "udhcpc.*-i $IF" >/dev/null || udhcpc -b -i "$IF" -s /etc/golem/dhcp >/dev/null 2>&1
 }
 # What you typed decides (nothing typed = status):
 # start = the above. scan = start, ask for a scan, wait 4 s, then list network names (column 5) with their
@@ -45,6 +45,7 @@ join)   [ -n "${2:-}" ] || { echo "which network? (wifi join NAME)"; exit 1; }
         printf 'Password for %s (empty for an open network): ' "$2"; stty -echo 2>/dev/null; read -r pw; stty echo 2>/dev/null; echo
         id=$(cli add_network | tail -1)
         cli set_network "$id" ssid "\"$2\"" >/dev/null
+        if [ -n "$pw" ] && [ ${#pw} -lt 8 ]; then echo "wifi: a Wi-Fi password has at least 8 letters; nothing changed"; exit 1; fi
         if [ -n "$pw" ]; then cli set_network "$id" psk "\"$pw\"" >/dev/null; else cli set_network "$id" key_mgmt NONE >/dev/null; fi
         cli enable_network "$id" >/dev/null; cli save_config >/dev/null
         echo "joining $2 …"; sleep 6; cli status | grep -E '^(ssid|wpa_state)=';;

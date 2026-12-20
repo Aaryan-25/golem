@@ -7,16 +7,19 @@
 # websites, and print what's wrong if they don't work (for the GitHub test, to the serial line).
 # Step 1: for each network device, skip "lo" (the computer talking to itself) and Wi-Fi cards (they have a
 # "wireless" folder; Wi-Fi is done by wifi start). Switch it on and, if that worked, start udhcpc:
-# -b = keep trying in the background (so a missing cable doesn't hold up start-up), -q = stop once it has
-# an address, -s = the script that sets the address.
+# -b = keep trying in the background (so a missing cable doesn't hold up start-up), it stays running to renew
+# the address before it runs out, -s = the script that sets the address.
 for d in /sys/class/net/*; do
     n=${d##*/}; [ "$n" = lo ] && continue; [ -d "$d/wireless" ] && continue
-    ip link set "$n" up && udhcpc -b -q -i "$n" -s /etc/golem/dhcp >/dev/null 2>&1
+    ip link set "$n" up && udhcpc -b -i "$n" -s /etc/golem/dhcp >/dev/null 2>&1
 done
 ip link set lo up
 [ -f /data/wpa-supplicant/networks.conf ] && wifi start >/dev/null 2>&1   # Wi-Fi: when a network is saved
 # /etc/resolv.conf links to /run/resolv.conf, which dhcp fills when an address arrives. -s = exists and isn't
 # empty. Check every second, at most 10 times, then go on anyway.
+# The internet check runs in the background, so start-up never waits for it (with no internet it took 45 s).
+# The firewall is only switched off for a moment to test it when there IS a network but websites fail.
+(
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done   # wait for an address
 # For the test in the virtual laptop: say whether secure websites work.
 # Try a secure website up to 3 times (15 s each, 5 s apart). OK -> print "HTTPS OK" on the serial line.
@@ -29,7 +32,8 @@ else { echo "NET: no secure websites"; ip addr; ip route; cat /etc/resolv.conf
        echo "NET: curl says: $(curl -sSI -m 15 https://api.github.com 2>&1 | head -2)"
        echo "NET: name lookup: $(nslookup api.github.com 2>&1 | tail -2 | tr '\n' ' ')"
        echo "NET: memory: $(free -m | sed -n 2p)"
-       nft flush ruleset 2>/dev/null && curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 &&
+       ip route | grep -q default && nft flush ruleset 2>/dev/null && curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 &&
            echo "NET: with the firewall off it works: the firewall is the problem"
        command -v nft >/dev/null && nft -f /etc/golem/firewall.nft
        dmesg | tail -15; } > /dev/ttyS0 2>&1; fi
+) &

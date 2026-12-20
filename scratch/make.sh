@@ -267,10 +267,10 @@ tar -czf "$OUT/pieces/recipes.tar.gz" -C "$HERE" pieces parts
 #    before it can unpack anything, so it must come first and not be squeezed.
 # 2. the whole system (ROOT), packed with cpio and squeezed with gzip -9. The kernel unpacks it into memory
 #    and runs /init from it.
-# "2>/dev/null || true": if there is no microcode, carry on anyway (it's only a fix, not needed to start).
+# The microcode is read from the piece itself. If it is missing, the build stops here, so a broken image never ships.
 # The start-up image. The processor's microcode goes first, uncompressed, where the kernel looks for it early.
 mkdir -p "$WORK/early/kernel/x86/microcode"
-cat "$ROOT"/lib/firmware/intel-ucode/* > "$WORK/early/kernel/x86/microcode/GenuineIntel.bin" 2>/dev/null || true
+cat "$PIECES"/microcode-*/lib/firmware/intel-ucode/* > "$WORK/early/kernel/x86/microcode/GenuineIntel.bin"   # from the piece itself: the links in ROOT point to /pieces, which only exists on Golem
 (cd "$WORK/early" && find . | cpio -o -H newc 2>/dev/null) > "$OUT/boot/initramfs.gz"
 (cd "$ROOT" && find . | cpio -o -H newc 2>/dev/null | gzip -9) >> "$OUT/boot/initramfs.gz"
 # Show the finished start-up files and their sizes, as the last line of the build's output.
