@@ -1,5 +1,5 @@
 # curl: downloads (Mask's task and report use it). One static program; certificates from /etc/ssl.
-./configure -q --disable-shared --enable-static --with-openssl --without-libpsl --disable-ldap --disable-docs \
+./configure -q --disable-shared --enable-static --with-openssl --without-libpsl --without-zstd --without-brotli --without-nghttp2 --without-libidn2 --disable-ldap --disable-docs \
     --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt LDFLAGS=-static >/dev/null
 make -s -j"$(nproc)" LDFLAGS=-all-static
 install -Dm755 src/curl "$OUT/root/bin/curl"
