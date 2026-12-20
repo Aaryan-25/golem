@@ -12,4 +12,13 @@ if [ ! -f "$SYS/lib/libinput.a" ]; then
       echo save; echo end; } | ar -M
 fi
 rm -f "$SYS"/lib/libinput.so*
+# Its pkg-config note was written for the shared file, which carries its own needs; a baked-in copy must name
+# them, or linking Lantern misses them (libevdev, mtdev, udev).
+pc=$SYS/lib/pkgconfig/libinput.pc
+sed -i '/^Requires.private:/d; /^Libs.private:/d' "$pc"
+req=; libs=-lm
+for d in libevdev:-levdev mtdev:-lmtdev libudev:-ludev; do                 # by name if it has a note, else by file
+    if [ -f "$SYS/lib/pkgconfig/${d%%:*}.pc" ]; then req="$req ${d%%:*}"; else libs="$libs ${d#*:}"; fi
+done
+printf 'Requires.private:%s\nLibs.private: -L%s/lib %s\n' "$req" "$SYS" "$libs" >> "$pc"
 [ -s "$SYS/lib/libinput.a" ] || { echo "libinput.a wasn't made"; exit 1; }
