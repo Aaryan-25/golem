@@ -31,4 +31,6 @@ jobs:
           echo "STARTED: Golem from scratch reached its shell"
       - name: Publish it (Releases)
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "scratch-${{ github.run_number }}" golem-scratch.iso --title "Golem from scratch (${{ github.run_number }})" --notes "The bare start: Linux, BusyBox, Mask. Write it to a USB stick (Rufus or dd) and start from it. Runs from memory; nothing on the disk is touched."
+        run: |
+          gh release create "scratch-${{ github.run_number }}" golem-scratch.iso --title "Golem from scratch (${{ github.run_number }})" \
+            --notes "The bare start - Linux, BusyBox, Mask. Write it to a USB stick (Rufus or dd) and start from it. Runs from memory; nothing on the disk is touched."
