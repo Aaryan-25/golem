@@ -36,8 +36,9 @@
                  (lambda _
                    (install-file "mask" (string-append #$output "/bin"))
                    (for-each (lambda (f) (install-file f (string-append #$output "/share/mask")))
-                             '("mask.conf" "lantern/mask.conf" "guix/mask-ready.scm" "README.md"))
-                   (copy-recursively "checks" (string-append #$output "/share/mask/checks")))))))
+                             '("where-is-my-eye/mask.conf" "planned/lantern/mask.conf"
+                               "planned/guix/mask-ready.scm" "README.md"))
+                   (copy-recursively "planned/checks" (string-append #$output "/share/mask/checks")))))))
     (propagated-inputs (list btrfs-progs qemu curl))
     (home-page "https://github.com/Aaryan-25/mask-security")
     (synopsis "Saves, sealed rooms and the map, for Golem")
