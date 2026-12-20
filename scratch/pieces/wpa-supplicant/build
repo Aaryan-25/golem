@@ -2,7 +2,7 @@
 # in its own data folder (/data/wpa-supplicant), so it runs in its room.
 cd wpa_supplicant
 cp defconfig .config
-sed -i 's/^CONFIG_CTRL_IFACE_DBUS_NEW=y/# &/; s/^CONFIG_CTRL_IFACE_DBUS_INTRO=y/# &/; s/^#CONFIG_LIBNL32=y/CONFIG_LIBNL32=y/' .config
+sed -i 's/^CONFIG_CTRL_IFACE_DBUS_NEW=y/# &/; s/^CONFIG_CTRL_IFACE_DBUS_INTRO=y/# &/; s/^#CONFIG_LIBNL32=y/CONFIG_LIBNL32=y/; s/^CONFIG_MACSEC=y/# &/; s/^CONFIG_DRIVER_MACSEC_LINUX=y/# &/; s/^CONFIG_DRIVER_WIRED=y/# &/' .config
 printf 'CONFIG_LIBNL32=y\nCONFIG_SAE=y\nCONFIG_IEEE80211W=y\n' >> .config
 make -s -j"$(nproc)" LDFLAGS=-static EXTRA_CFLAGS="$(pkg-config --cflags libnl-3.0)" \
      LIBS="$(pkg-config --static --libs libnl-genl-3.0 libnl-3.0) -lssl -lcrypto" wpa_supplicant wpa_cli
