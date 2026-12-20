@@ -5,7 +5,7 @@ name: Golem from scratch
 on:
   workflow_dispatch:
   push:
-    paths: ['scratch/**', '.github/workflows/scratch-iso.yml']
+    paths: ['scratch/**', '!scratch/**/*.md', '.github/workflows/scratch-iso.yml']   # guides and logs (.md) don't start a build
 permissions:
   contents: write
 concurrency: { group: scratch, cancel-in-progress: true }      # a newer push stops the older run
