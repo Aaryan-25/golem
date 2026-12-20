@@ -1,4 +1,5 @@
 # inittab: what BusyBox's init starts. A shell on screens 1 to 3 (Ctrl+Alt+F1..F3) and on the serial line.
+::sysinit:/etc/golem/net-up
 tty1::respawn:-/bin/sh
 tty2::askfirst:-/bin/sh
 tty3::askfirst:-/bin/sh

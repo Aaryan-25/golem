@@ -11,8 +11,10 @@ Version 1 is the bare start: it boots to a shell.
 | linux | F2 talk to the hardware | Linux, drivers for the Dell and the Asus built in |
 | firmware | F3 chip firmware | only the Wi-Fi, graphics and network files those laptops need |
 | busybox | F10 commands and shell, F6 starting services, F12 devices | BusyBox, built with musl (F9) |
+| curl | F41 downloads, F33 trusted websites | curl, static, with the website certificates |
+| doas | F30 admin commands | OpenDoas |
 | mask | F45-F49 the map and saves | Mask, built with musl |
-| root | F5 opening the system, glue | `init` and `/etc`: ours |
+| root | F5 opening the system, F40 network (cable and phone tethering), glue | `init`, `net-up`, `/etc`: ours |
 
 Boot: GRUB for now (F1; Limine later). Everything runs from memory: nothing on the laptop's disk is touched.
 Built on GitHub: Actions → "Golem from scratch". The ISO appears under Releases as `scratch-N`.

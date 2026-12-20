@@ -1,4 +1,5 @@
 # profile: what every shell starts with.
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ '
 echo "Golem from scratch, version 1: it runs from memory; nothing on the disk is touched."
-echo "  busybox --list   every command    mask help   Mask    poweroff   switch off"
+echo "  busybox --list   every command    mask help   Mask    poweroff   switch off
+  doas mask task   run the next task (internet by cable or phone USB tethering)"
