@@ -7,7 +7,7 @@ set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
 export OUT HERE
 apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf libnl3-dev libnl3-static clang lld llvm nasm mtools ncurses-dev ncurses-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2 \
-    meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync
+    meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync coreutils
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs"
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).

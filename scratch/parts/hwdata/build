@@ -1,2 +1,2 @@
 # hwdata (part, only while building): names of screen makers, so the desktop can name a screen.
-./configure --prefix="$SYS" --datadir="$SYS/share" --pkgconfigdir="$SYS/share/pkgconfig" && make -s install
+./configure --prefix="$SYS" && make -s install
