@@ -7,7 +7,12 @@ if grep -q golem.install /proc/cmdline; then                  # the install test
     { GOLEM_ERASE=ERASE golem-install /dev/vda && echo "INSTALL DONE"; } > /dev/ttyS0 2>&1; poweroff -f
 fi
 for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done
+# Which parts to test: golem.test=desktop,compiler runs only those (GitHub runs each part in its own virtual
+# laptop, side by side); plain golem.test runs them all, one after another.
+PARTS=$(sed -n 's/.*golem\.test=\([^ ]*\).*/\1/p' /proc/cmdline); PARTS=${PARTS:-all}
+want() { case ",$PARTS," in *,all,*|*",$1,"*) return 0;; esac; return 1; }
 {
+if want rooms; then
 mask run curl -sfI -m 15 https://api.github.com >/dev/null && echo "ROOM: curl reached a secure website from its room"
 mask run curl -s -m 15 -o /data/curl/page https://api.github.com && [ -s /data/curl/page ] && echo "ROOM: curl wrote in its own data folder"
 mask run curl -s -m 15 -o /etc/golem/sneaky https://api.github.com; [ -e /etc/golem/sneaky ] || echo "ROOM: curl was refused outside its room"
@@ -16,21 +21,27 @@ grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the re
 PATH=/rooms:$PATH curl -s -m 15 -o /etc/golem/sneaky2 https://api.github.com; [ -e /etc/golem/sneaky2 ] || echo "ROOM: typing curl starts it in its room (door)"
 [ -s /lib/firmware/regulatory.db ] && command -v wpa_supplicant >/dev/null && echo "WIFI: wpa_supplicant and the country rules are here"
 mask strays >/dev/null && echo "ROOM: still no strays"
+fi
+if want saves; then
 mask -y save first >/dev/null 2>&1 && echo "SAVE: made the save first"
 mask list 2>/dev/null | grep -q first && echo "SAVE: listed"
 echo hello > /shared/documents/note.txt
 mask changes first 2>/dev/null | grep -q note.txt && echo "SAVE: changes since first show the new file"
 [ -s /data/mask/hardware.conf ] && echo "HARDWARE: table written at start-up ($(grep -vc '^#' /data/mask/hardware.conf) devices)" && mask hardware | sed 's/^/HARDWARE: /'
+fi
 
 # ---- Golem 4, batch 4: extra memory, firewall, logs, jobs, sound ----
+if want system; then
 grep -q zram0 /proc/swaps && echo "MEMORY: zram extra memory is on"
 nft list ruleset 2>/dev/null | grep -q 'policy drop' && echo "FIREWALL: on, nothing comes in unasked"
 for i in 1 2 3 4 5 6 7 8 9 10; do pidof syslogd >/dev/null && pidof crond >/dev/null && break; sleep 1; done   # they start just after this test
 logger -t test "hello log"; sleep 1; grep -q "hello log" /data/busybox/messages 2>/dev/null && echo "LOGS: syslogd writes /data/busybox/messages"
 pidof crond >/dev/null && echo "JOBS: crond runs (battery check every 2 minutes)"
 aplay -l 2>/dev/null | grep -q '^card' && echo "SOUND: $(aplay -l | grep '^card' | head -1)"
+fi
 
 # ---- batch 1: the desktop (no screen here: wlroots draws into memory, Mesa's softpipe draws for the menu) ----
+if want desktop; then
 export PATH=/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root XDG_RUNTIME_DIR=/run/user/0 LIBGL_ALWAYS_SOFTWARE=1
 mkdir -p /run/user/0 /data/lantern /data/needle
 WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 lantern > /data/lantern/test.log 2>&1 &
@@ -45,18 +56,26 @@ echo golem-clip | WAYLAND_DISPLAY=$W timeout 5 wl-copy 2>/dev/null; [ "$(WAYLAND
 command -v grim >/dev/null && echo "SCREENSHOTS: grim is here"
 smartctl --version 2>/dev/null | grep -q smartctl && echo "DISKS: smartctl is here"
 kill $(pidof needle) $(pidof lantern-menu) $(pidof lantern) 2>/dev/null
+fi
 
 # ---- batch 2 and 3: the compiler and QEMU, from the pieces disk (the release, before it's published) ----
+if want compiler || want qemu; then
 mkdir -p /mnt/pieces && mount -o ro /dev/sr0 /mnt/pieces 2>/dev/null && export MASK_GET_FROM=/mnt/pieces
+fi
+if want compiler; then
 mask get gcc > /data/mask/get-gcc.log 2>&1 && echo "COMPILER: mask get gcc brought $(ls /pieces | grep -E '^(gcc|binutils|make|linux-headers)-' | tr '\n' ' ')" || tail -5 /data/mask/get-gcc.log
 printf '#include <stdio.h>\nint main(void) { puts("hello from gcc on golem"); return 0; }\n' > /tmp/hi.c
 gcc -static -O2 -o /tmp/hi /tmp/hi.c 2>/data/mask/gcc.log && /tmp/hi | grep -q hello && echo "COMPILER: gcc built a program, and it ran" || tail -5 /data/mask/gcc.log
 mask get make --here > /data/mask/get-make.log 2>&1
 grep -qs 'built-on: here' /pieces/make-*/piece && make --version | grep -q 'GNU Make' && echo "COMPILER: make was rebuilt here (mask get make --here)" || tail -8 /data/mask/get-make.log
+fi
+if want qemu; then
+mask list 2>/dev/null | grep -q first || mask -y save first >/dev/null 2>&1   # the room starts from the save first (made in "saves" when all run)
 mask get qemu > /data/mask/get-qemu.log 2>&1 && command -v qemu-system-x86_64 >/dev/null && echo "QEMU: mask get qemu" || tail -5 /data/mask/get-qemu.log
 sed 's/^append = .*/& golem.roomtest/' /etc/mask.conf > /tmp/room-mask.conf
 MASK_CONF=/tmp/room-mask.conf timeout 400 mask -y room first < /dev/null > /data/mask/room.log 2>&1
 grep -q "GOLEM READY (room)" /data/mask/room.log && echo "QEMU ROOM: the save first started as a sealed computer" || tail -20 /data/mask/room.log
 grep -q "its copy is deleted" /data/mask/room.log && echo "QEMU ROOM: it closed and its copy was deleted"
+fi
 echo "ROOM TEST DONE"
 } > /dev/ttyS0 2>&1

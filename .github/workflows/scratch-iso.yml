@@ -1,5 +1,6 @@
-# Golem from scratch, in parallel: seven builders at once (each makes some pieces, in Alpine, with musl), then
-# one job puts them together into the ISO, then three tests at once in virtual laptops, then it's published.
+# Golem from scratch, in parallel: seven builders at once (each makes some pieces, in Alpine, with musl; a group
+# whose recipes didn't change reuses its last build), then one job puts them together into the ISO, then eight
+# tests at once, each in its own virtual laptop, then it's published.
 name: Golem from scratch
 on:
   workflow_dispatch:
@@ -26,9 +27,35 @@ jobs:
           - { group: qemu,     pieces: "qemu" }
     steps:
       - uses: actions/checkout@v4
+      # Reuse: a group is rebuilt only when something it's made from changed: make.sh, its pieces' recipes, the
+      # parts baked into them, the newest commit of your repos they come from (Mask, Lantern, Needle, Carapace),
+      # or the files of a local piece (glue = scratch/root). Same fingerprint = the last build is reused.
+      - name: Fingerprint what this group is made from
+        id: key
+        run: |
+          {
+            cat scratch/make.sh
+            for p in ${{ matrix.pieces }}; do
+              cat scratch/pieces/$p/*
+              set -- $(head -1 scratch/pieces/$p/source)
+              case $1 in
+                git)   git ls-remote "$2" "$3" ;;
+                local) find "scratch/$2" -type f | sort | xargs cat ;;
+              esac
+              for part in $(sed -n 's/^part //p' scratch/pieces/$p/build); do cat scratch/parts/$part/*; done
+            done
+          } | sha256sum | cut -c1-16 > key
+          echo "key=$(cat key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: built-${{ matrix.group }}.tar
+          key: scratch-${{ matrix.group }}-${{ steps.key.outputs.key }}
       - name: Build ${{ matrix.pieces }}
+        if: steps.cache.outputs.cache-hit != 'true'
         run: docker run --rm -v "$PWD:/w" -w /w alpine:3.21 sh scratch/make.sh build ${{ matrix.pieces }}
       - name: Pack them (tar keeps links and permissions)
+        if: steps.cache.outputs.cache-hit != 'true'
         run: sudo tar -C scratch -cf built-${{ matrix.group }}.tar out
       - uses: actions/upload-artifact@v4
         with:
@@ -74,7 +101,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { test: [start, rooms, install] }
+      matrix: { test: [start, install, rooms, saves, system, desktop, compiler, qemu] }   # each in its own virtual laptop, side by side
     steps:
       - uses: actions/download-artifact@v4
         with: { name: golem }
@@ -94,26 +121,29 @@ jobs:
           for i in $(seq 1 40); do grep -q "HTTPS OK" serial.log && break; sleep 2; done
           grep -q "HTTPS OK" serial.log || { sed -n '/NET:/,$p' serial.log | head -70; echo "it has no working internet (needed for carapace task)"; exit 1; }
           echo "INTERNET: secure websites work, so carapace task can download"
-      - name: Rooms, saves, the desktop, sound, firewall, the compiler and QEMU rooms
-        if: matrix.test == 'rooms'
+      - name: Test the part ${{ matrix.test }} (room-test runs only this part, chosen by golem.test=PART)
+        if: matrix.test != 'start' && matrix.test != 'install'
         run: |
+          part=${{ matrix.test }}
           qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 6144 -kernel scratch/out/boot/vmlinuz -initrd scratch/out/boot/initramfs.gz \
-            -append "console=ttyS0 quiet audit=1 golem.test" -nic user,model=virtio-net-pci -display none -serial file:room.log -no-reboot \
+            -append "console=ttyS0 quiet audit=1 golem.test=$part" -nic user,model=virtio-net-pci -display none -serial file:room.log -no-reboot \
             -drive file=pieces.iso,media=cdrom,readonly=on -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd &
           for i in $(seq 1 1200); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
           kill %1 || true
           grep -E "ROOM|SAVE|HARDWARE|WIFI|MEMORY|FIREWALL|LOGS|JOBS|SOUND|DESKTOP|NEEDLE|COMPILER|QEMU|CLIPBOARD|SCREENSHOTS|DISKS|golem:" room.log || true
+          # what each part must print (the same lines the one big test used to look for)
+          case $part in
+            rooms)    want='"from its room" "own data folder" "refused outside" "in the log" "no strays" "starts it in its room (door)" "WIFI: wpa_supplicant"';;
+            saves)    want='"made the save" "SAVE: listed" "show the new file" "table written at start-up"';;
+            system)   want='"MEMORY: zram" "FIREWALL: on" "LOGS: syslogd" "JOBS: crond" "SOUND: card"';;
+            desktop)  want='"lantern (the desktop) is running" "lantern-menu (the sand menu) is running" "NEEDLE: running"';;
+            compiler) want='"COMPILER: mask get gcc" "gcc built a program" "make was rebuilt here"';;
+            qemu)     want='"QEMU: mask get qemu" "started as a sealed computer" "its copy was deleted"';;
+          esac
           bad=0
-          for want in "from its room" "own data folder" "refused outside" "in the log" "no strays" \
-                      "made the save" "SAVE: listed" "show the new file" "table written at start-up" \
-                      "starts it in its room (door)" "WIFI: wpa_supplicant" \
-                      "MEMORY: zram" "FIREWALL: on" "LOGS: syslogd" "JOBS: crond" "SOUND: card" \
-                      "lantern (the desktop) is running" "lantern-menu (the sand menu) is running" "NEEDLE: running" \
-                      "COMPILER: mask get gcc" "gcc built a program" "make was rebuilt here" "QEMU: mask get qemu" \
-                      "started as a sealed computer" "its copy was deleted"; do
-            grep -q "$want" room.log || { echo "MISSING: $want"; bad=1; }
-          done
-          [ $bad = 0 ] || { tail -60 room.log; exit 1; }
+          eval "set -- $want"
+          for w in "$@"; do grep -q "$w" room.log || { echo "MISSING: $w"; bad=1; }; done
+          [ $bad = 0 ] || { tail -80 room.log; exit 1; }
       - name: Install - golem-install onto a pretend disk, then start from that disk (UEFI)
         if: matrix.test == 'install'
         run: |
