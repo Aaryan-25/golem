@@ -1,4 +1,13 @@
 # btrfs-progs: the btrfs tools (mkfs.btrfs, btrfs): saves are btrfs snapshots. Static, with musl.
+# It needs libblkid and libuuid: built here first from util-linux's own source (only those two libraries).
+U=https://cdn.kernel.org/pub/linux/utils/util-linux/
+UD=$(curl -fsSL "$U" | grep -o 'v2\.[0-9]*/' | sort -uV | tail -1)
+UT=$(curl -fsSL "$U$UD" | grep -o 'util-linux-[0-9.]*\.tar\.xz' | sort -uV | tail -1)
+echo "built-with: $UT" > "$WORK/btrfs-progs.extra"
+mkdir -p ul && curl -fsSL "$U$UD$UT" | tar -xJ -C ul --strip-components=1
+(cd ul && ./configure -q --disable-all-programs --enable-libblkid --enable-libuuid --disable-shared --enable-static \
+    --without-econf --without-systemd --without-udev --disable-nls --prefix="$PWD/../ul-out" >/dev/null && make -s -j"$(nproc)" install >/dev/null)
+export PKG_CONFIG_PATH="$PWD/ul-out/lib/pkgconfig"
 ./configure -q --prefix=/ --disable-documentation --disable-python --disable-libudev --disable-zoned \
     --disable-convert --disable-backtrace LDFLAGS=-static >/dev/null
 make -s -j"$(nproc)" btrfs.static mkfs.btrfs.static

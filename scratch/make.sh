@@ -6,7 +6,7 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
 export OUT HERE
-apk add -q bash build-base openssl-dev openssl-libs-static zlib-static util-linux-dev util-linux-static lzo-dev zstd-dev zstd-static pkgconf ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
+apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
 rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK"
 ORDER="firmware busybox certificates curl btrfs-progs doas mask carapace glue linux"
 
@@ -59,7 +59,9 @@ for name in $ORDER; do
     f=$(folder_of "$name"); needs=
     for n in $(about "$name" needs); do x=$(folder_of "$n"); needs="$needs ${x:-$n}"; done   # unknown: stays a name (MISSING)
     { echo "name: $name"; echo "version: ${f#"$name"-}"; echo "what: $(about "$name" what)"
-      cat "$WORK/$name.from"; echo "built-with: $(built_with "$name")"; echo "needs:$needs"
+      cat "$WORK/$name.from"
+      echo "built-with: $(built_with "$name")$(sed -n 's/^built-with: \(.*\)\.tar\.xz$/\1 (built from source with it)/p' "$WORK/$name.extra" 2>/dev/null)"
+      echo "needs:$needs"
     } > "$PIECES/$f/piece"
 done
 # What's on the system and where it comes from: /etc/mask/pieces.conf (part of glue, so it's on the map too).
