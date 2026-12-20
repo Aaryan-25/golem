@@ -11,7 +11,7 @@ Each piece is a folder in `pieces/`, with an `about` file (what it does, what it
 `source` says where it comes from (address and sha256 checksum; "unpinned" until the first build prints it), `build` says how it's built.
 `make.sh` builds them in order into one bootable ISO. Swap a piece by changing its folder.
 
-Version 1 is the bare start: it boots to a shell.
+It boots to the desktop (Lantern) on screen 1, or a shell when there's no graphics chip.
 
 | Piece | What it does (pieces.txt) | Now |
 |---|---|---|
@@ -23,6 +23,25 @@ Version 1 is the bare start: it boots to a shell.
 | mask | F45-F49 the map and saves | Mask, built with musl |
 | carapace | tasks from Claude, reports, carapace-update | Carapace Scavenger, static |
 | root | F5 opening the system, F40 network (cable and phone tethering), glue | `init`, `net-up`, `/etc`: ours |
+| musl | F9 the C library: loader for programs using shared pieces; headers and libc.a for the compiler | musl, from source |
+| wayland, mesa | L10, F15 the desktop's talking and drawing (shared by Lantern and Needle) | Wayland; Mesa 24.2 (iris + softpipe, no LLVM) |
+| xkeyboard-config, fonts | F58 keyboard layouts, F56 letters | xkeyboard-config, DejaVu |
+| lantern | F67 F68 F75 the desktop, the sand menu, settings | your lantern-menu repo, as it is; wlroots, SDL3, libinput … baked in |
+| needle | F69 F70 F72 notepad, terminal, folder tree | your needle-terminal repo, as it is; SDL3 and Lua baked in |
+| alsa-lib, alsa-utils | F17 F25 sound, volume (`amixer`) | ALSA |
+| nftables | F34 firewall: nothing comes in unasked (`/etc/golem/firewall.nft`) | nftables, static |
+| microcode | F4 Intel processor fixes, loaded first | Intel's files (closed) |
+| *not on the ISO* (`mask get NAME`): gcc, binutils, make, linux-headers | T1 T2 the compiler: then `mask get NAME --here` builds on the laptop | GCC 15, binutils, GNU make |
+| *not on the ISO*: qemu | F37 sealed rooms: `mask room SAVE` | QEMU, x86_64 only, static |
+
+**Parts** (`parts/NAME`): libraries baked inside a piece (wlroots, SDL3, libinput, GLib …), built once while
+building. They're not separate files on the system; each piece's note lists its parts with their source
+(`part: NAME VERSION SOURCE FINGERPRINT`).
+
+Start-up glue (`root/etc/golem/start`, `inittab`): zram extra memory (F14), the firewall, logs in
+`/data/busybox/messages` (F52 F53), scheduled jobs (`etc/golem/crontabs`, F54), low-battery warning (F20),
+lid closed → sleep (F18), USB sticks open at `/run/media/NAME` (F26), time zone IST. The desktop starts on
+screen 1 when there's a graphics chip.
 
 Boot: Limine (F1), built from source. Install: `golem-install DISK` (erases it, only after you type ERASE).
 Wi-Fi: `wifi scan`, `wifi join NAME`. Programs start in their rooms: `/rooms` comes first in PATH. Everything runs from memory: nothing on the laptop's disk is touched.

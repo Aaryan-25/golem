@@ -1,0 +1,4 @@
+what: F37 sealed rooms: a save run as its own virtual computer (mask room NAME)
+needs:
+built-with: musl gcc python3 meson
+on-iso: no

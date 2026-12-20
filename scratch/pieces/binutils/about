@@ -1,0 +1,4 @@
+what: T1 the assembler and linker (as, ld, ar …): the compiler's second half
+needs: musl
+built-with: musl gcc
+on-iso: no

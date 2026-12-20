@@ -1,0 +1,9 @@
+# Lantern: the desktop (lantern: wlroots inside), the sand menu and SETTINGS (lantern-menu: SDL3 inside) and
+# lantern-admin. Built from github.com/Aaryan-25/lantern-menu as it is. Mesa, Wayland and the C library's
+# loader are shared pieces; every other library is baked in (its parts are listed in this note).
+part zlib expat libffi libdrm pixman libxkbcommon libudev-zero libevdev mtdev libinput seatd hwdata libdisplay-info wlroots sdl3
+mkdir -p "$WORK/static-bin"                       # pkg-config that asks for the baked-in (static) libraries
+printf '#!/bin/sh\nexec /usr/bin/pkgconf --static "$@"\n' > "$WORK/static-bin/pkg-config"; chmod +x "$WORK/static-bin/pkg-config"
+PATH="$WORK/static-bin:$PATH" make -s CC=gcc
+PATH="$WORK/static-bin:$PATH" make -s PREFIX=/usr/local DESTDIR="$DEST" install
+[ -x "$DEST/usr/local/bin/lantern" ] || { echo "lantern (the desktop) wasn't built: wlroots wasn't found"; exit 1; }

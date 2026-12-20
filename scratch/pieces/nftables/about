@@ -1,0 +1,3 @@
+what: F34 the firewall: nothing comes in unless you allow it (rules in /etc/golem/firewall.nft)
+needs:
+built-with: musl gcc

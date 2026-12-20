@@ -1,0 +1,7 @@
+# Needle: the notepad and its extensions (terminal, map, …). Built from github.com/Aaryan-25/needle-terminal as it
+# is. SDL3 and Lua are baked in; Mesa, Wayland and the C library's loader are shared pieces.
+part zlib expat libffi libxkbcommon sdl3
+mkdir -p "$WORK/static-bin"
+printf '#!/bin/sh\nexec /usr/bin/pkgconf --static "$@"\n' > "$WORK/static-bin/pkg-config"; chmod +x "$WORK/static-bin/pkg-config"
+PATH="$WORK/static-bin:$PATH" make -s CC=gcc HARFBUZZ=no
+PATH="$WORK/static-bin:$PATH" make -s PREFIX=/usr/local DESTDIR="$DEST" install

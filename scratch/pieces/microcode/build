@@ -1,0 +1,2 @@
+# Intel microcode: the processor's own bug fixes. Put first in the start-up image (make.sh does that).
+mkdir -p "$DEST/lib/firmware" && cp -r intel-ucode "$DEST/lib/firmware/"

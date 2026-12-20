@@ -1,0 +1,20 @@
+# GCC: the compiler, for C and C++. Static, built against musl. It finds the C library in /usr (the musl piece),
+# the kernel's headers in /usr/include (linux-headers) and as/ld in PATH (binutils).
+# GMP, MPFR and MPC (the maths it needs while compiling) are baked in, from the versions GCC asks for.
+for lib in gmp mpfr mpc isl; do
+    f=$(sed -n "s/^$lib='\(.*\)'/\1/p" contrib/download_prerequisites)
+    [ -n "$f" ] || continue
+    curl -fsSL "https://gcc.gnu.org/pub/gcc/infrastructure/$f" | tar -xj 2>/dev/null ||
+        curl -fsSL "https://gcc.gnu.org/pub/gcc/infrastructure/$f" | tar -xz
+    ln -s "${f%.tar.*}" "$lib"; echo "part: $lib ${f%.tar.*} https://gcc.gnu.org/pub/gcc/infrastructure/$f -" >> "$WORK/gcc.extra"
+done
+mkdir b && cd b
+../configure --prefix=/usr --build=x86_64-alpine-linux-musl --host=x86_64-alpine-linux-musl --target=x86_64-alpine-linux-musl \
+    --enable-languages=c,c++ --disable-bootstrap --disable-multilib --disable-nls --disable-libsanitizer \
+    --disable-libgomp --disable-libquadmath --disable-libitm --disable-libvtv --disable-werror --disable-shared \
+    --enable-default-pie=no --with-system-zlib=no --disable-lto --disable-plugin \
+    LDFLAGS=-static >/dev/null
+make -s -j"$(nproc)" >/dev/null
+make -s DESTDIR="$DEST" install-strip >/dev/null
+rm -rf "$DEST/usr/share"
+ln -sf gcc "$DEST/usr/bin/cc"

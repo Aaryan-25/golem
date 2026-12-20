@@ -1,0 +1,3 @@
+what: F69 F70 F72 Needle: notepad, code editor, terminal and folder tree, built from your repo as it is
+needs: musl wayland mesa xkeyboard-config fonts alsa-lib
+built-with: musl gcc

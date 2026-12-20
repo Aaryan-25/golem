@@ -1,0 +1,4 @@
+what: T1 the compiler (C and C++): with it,  mask get NAME --here  builds a piece on this computer
+needs: musl binutils linux-headers make
+built-with: musl gcc
+on-iso: no

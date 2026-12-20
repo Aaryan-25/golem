@@ -1,0 +1,1 @@
+release https://api.github.com/repos/libsdl-org/SDL/releases/latest SDL3-3[0-9.]*\.tar\.gz

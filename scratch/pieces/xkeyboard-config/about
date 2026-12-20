@@ -1,0 +1,3 @@
+what: F58 keyboard layouts (US, Hindi, …) for the desktop
+needs:
+built-with: meson python3

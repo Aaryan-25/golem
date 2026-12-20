@@ -1,0 +1,4 @@
+what: T2 make: runs a piece's build steps in order
+needs:
+built-with: musl gcc
+on-iso: no

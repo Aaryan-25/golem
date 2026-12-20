@@ -1,8 +1,12 @@
 # profile: what every shell starts with.
-export PATH=/rooms:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ '
+export PATH=/rooms:/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root PS1='golem:\w\$ ' TZ=IST-5:30 XDG_RUNTIME_DIR=/run/user/0
 echo "Golem 4: it runs from memory; nothing on the disk is touched. Saves live in memory too."
 echo "  busybox --list   every command    mask help   Mask    poweroff   switch off
+  lantern          the desktop      needle      the notepad (in the desktop)
   doas carapace task   run the next task (internet by cable or phone USB tethering)
   carapace-update      get the newest Golem
   wifi scan, wifi join NAME   (programs start in their rooms: see mask rooms)
-  mask map, mask rooms, mask get NAME, mask -y save NAME, mask changes NAME"
+  mask map, mask rooms, mask get NAME, mask -y save NAME, mask changes NAME
+  mask get gcc     the compiler;  then  mask get NAME --here  builds a piece on this computer
+  mask get qemu    rooms;  then  mask room SAVE  starts a save as a sealed computer (text, in this terminal)
+  amixer set Master 50%   volume    nft list ruleset   the firewall    tail /data/busybox/messages   logs"

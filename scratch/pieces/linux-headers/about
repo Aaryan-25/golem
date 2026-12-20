@@ -1,0 +1,4 @@
+what: T1 the kernel's headers, for building programs on Golem (the compiler needs them)
+needs:
+built-with: gcc
+on-iso: no

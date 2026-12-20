@@ -1,0 +1,8 @@
+# Wayland: shared libraries (one copy, used by Mesa, Lantern and Needle in the same program). libffi and expat inside.
+part libffi expat
+meson setup b --prefix=/usr --libdir=lib --buildtype=release -Ddocumentation=false -Dtests=false -Ddtd_validation=false \
+    -Dc_link_args="-L$SYS/lib" >/dev/null
+ninja -C b >/dev/null
+DESTDIR="$DEST" ninja -C b install >/dev/null
+ninja -C b install >/dev/null                      # also into the builder itself, so the next pieces can use it
+rm -rf "$DEST/usr/share/aclocal" "$DEST/usr/share/man"

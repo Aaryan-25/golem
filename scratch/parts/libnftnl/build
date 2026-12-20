@@ -1,0 +1,2 @@
+# libnftnl (part): firewall rules in the kernel's own words, for nftables. Static.
+./configure -q --prefix="$SYS" --disable-shared --enable-static >/dev/null && make -s -j"$(nproc)" install >/dev/null

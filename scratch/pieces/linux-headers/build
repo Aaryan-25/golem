@@ -1,0 +1,3 @@
+# linux-headers: what programs need to know about the kernel to be built (with the compiler piece).
+make -s headers_install INSTALL_HDR_PATH="$DEST/usr"
+find "$DEST/usr/include" -name '.*' -delete

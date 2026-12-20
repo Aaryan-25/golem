@@ -1,8 +1,13 @@
-# inittab: what BusyBox's init starts. A shell on screens 1 to 3 (Ctrl+Alt+F1..F3) and on the serial line.
+# inittab: what BusyBox's init starts. The desktop (or a shell) on screen 1, shells on screens 2 and 3
+# (Ctrl+Alt+F2, F3) and on the serial line.
+::sysinit:/etc/golem/start
 ::sysinit:/etc/golem/net-up
 ::sysinit:/bin/sh -c "mask hardware >/dev/null 2>&1"
 ::sysinit:/etc/golem/room-test
-tty1::respawn:-/bin/sh
+::respawn:/sbin/syslogd -n -O /data/busybox/messages -s 200 -b 2
+::respawn:/sbin/crond -f -c /etc/golem/crontabs
+::respawn:/etc/golem/lid
+tty1::respawn:/etc/golem/tty1
 tty2::askfirst:-/bin/sh
 tty3::askfirst:-/bin/sh
 ttyS0::respawn:-/bin/sh

@@ -1,0 +1,2 @@
+# Scheduled jobs (F54), read by crond. minute hour day month weekday command
+*/2 * * * * /etc/golem/battery

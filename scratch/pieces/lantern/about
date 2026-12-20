@@ -1,0 +1,3 @@
+what: F67 F68 F75 the desktop (lantern) and its sand menu and settings (lantern-menu), built from your repo as it is
+needs: musl wayland mesa xkeyboard-config fonts alsa-lib
+built-with: musl gcc

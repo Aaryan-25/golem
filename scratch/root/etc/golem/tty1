@@ -1,0 +1,10 @@
+#!/bin/sh
+# tty1: screen 1. The first time after start-up, if there's a graphics chip, the desktop (Lantern) starts.
+# Leave it (its quit key) and you get a shell here. Start it again any time by typing  lantern .
+export PATH=/rooms:/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root XDG_RUNTIME_DIR=/run/user/0 TZ=IST-5:30
+if [ ! -e /run/golem-desktop-tried ] && ls /dev/dri/card* >/dev/null 2>&1 && ! grep -qE 'golem\.(text|test)' /proc/cmdline \
+   && command -v lantern >/dev/null; then
+    touch /run/golem-desktop-tried
+    lantern > /data/lantern/desktop.log 2>&1
+fi
+exec /bin/sh -l

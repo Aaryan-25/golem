@@ -1,0 +1,2 @@
+# fonts: DejaVu, where Lantern and Needle look for it (/usr/share/fonts/TTF).
+mkdir -p "$DEST/usr/share/fonts/TTF" && cp ttf/*.ttf "$DEST/usr/share/fonts/TTF/"

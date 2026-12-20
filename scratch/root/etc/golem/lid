@@ -1,0 +1,8 @@
+#!/bin/sh
+# lid: closing the lid puts the computer to sleep (F18). Opening it wakes it.
+for f in /proc/acpi/button/lid/*/state; do [ -e "$f" ] || exec sleep 100000000; done
+while sleep 2; do
+    case "$(cat /proc/acpi/button/lid/*/state 2>/dev/null)" in
+        *closed*) logger -t lid "lid closed: sleeping"; echo mem > /sys/power/state; sleep 3;;
+    esac
+done

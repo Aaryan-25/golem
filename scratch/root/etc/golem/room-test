@@ -21,5 +21,38 @@ mask list 2>/dev/null | grep -q first && echo "SAVE: listed"
 echo hello > /shared/documents/note.txt
 mask changes first 2>/dev/null | grep -q note.txt && echo "SAVE: changes since first show the new file"
 [ -s /data/mask/hardware.conf ] && echo "HARDWARE: table written at start-up ($(grep -vc '^#' /data/mask/hardware.conf) devices)" && mask hardware | sed 's/^/HARDWARE: /'
+
+# ---- Golem 4, batch 4: extra memory, firewall, logs, jobs, sound ----
+grep -q zram0 /proc/swaps && echo "MEMORY: zram extra memory is on"
+nft list ruleset 2>/dev/null | grep -q 'policy drop' && echo "FIREWALL: on, nothing comes in unasked"
+logger -t test "hello log"; sleep 1; grep -q "hello log" /data/busybox/messages 2>/dev/null && echo "LOGS: syslogd writes /data/busybox/messages"
+pidof crond >/dev/null && echo "JOBS: crond runs (battery check every 2 minutes)"
+aplay -l 2>/dev/null | grep -q '^card' && echo "SOUND: $(aplay -l | grep '^card' | head -1)"
+
+# ---- batch 1: the desktop (no screen here: wlroots draws into memory, Mesa's softpipe draws for the menu) ----
+export PATH=/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root XDG_RUNTIME_DIR=/run/user/0 LIBGL_ALWAYS_SOFTWARE=1
+mkdir -p /run/user/0 /data/lantern /data/needle
+WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 lantern > /data/lantern/test.log 2>&1 &
+sleep 15
+if pidof lantern >/dev/null; then echo "DESKTOP: lantern (the desktop) is running"; else echo "DESKTOP: lantern stopped:"; tail -25 /data/lantern/test.log; fi
+if pidof lantern-menu >/dev/null; then echo "DESKTOP: lantern-menu (the sand menu) is running on it"; else echo "DESKTOP: no lantern-menu:"; tail -25 /data/lantern/test.log; fi
+W=$(ls /run/user/0 2>/dev/null | grep -m1 '^wayland-[0-9]*$')
+WAYLAND_DISPLAY=$W needle > /data/needle/test.log 2>&1 &
+sleep 10
+if pidof needle >/dev/null; then echo "NEEDLE: running on the desktop"; else echo "NEEDLE: stopped:"; tail -25 /data/needle/test.log; fi
+kill $(pidof needle) $(pidof lantern-menu) $(pidof lantern) 2>/dev/null
+
+# ---- batch 2 and 3: the compiler and QEMU, from the pieces disk (the release, before it's published) ----
+mkdir -p /mnt/pieces && mount -o ro /dev/sr0 /mnt/pieces 2>/dev/null && export MASK_GET_FROM=/mnt/pieces
+mask get gcc > /data/mask/get-gcc.log 2>&1 && echo "COMPILER: mask get gcc brought $(ls /pieces | grep -E '^(gcc|binutils|make|linux-headers)-' | tr '\n' ' ')" || tail -5 /data/mask/get-gcc.log
+printf '#include <stdio.h>\nint main(void) { puts("hello from gcc on golem"); return 0; }\n' > /tmp/hi.c
+gcc -static -O2 -o /tmp/hi /tmp/hi.c 2>/data/mask/gcc.log && /tmp/hi | grep -q hello && echo "COMPILER: gcc built a program, and it ran" || tail -5 /data/mask/gcc.log
+mask get make --here > /data/mask/get-make.log 2>&1
+grep -qs 'built-on: here' /pieces/make-*/piece && make --version | grep -q 'GNU Make' && echo "COMPILER: make was rebuilt here (mask get make --here)" || tail -8 /data/mask/get-make.log
+mask get qemu > /data/mask/get-qemu.log 2>&1 && command -v qemu-system-x86_64 >/dev/null && echo "QEMU: mask get qemu" || tail -5 /data/mask/get-qemu.log
+sed 's/^append = .*/& golem.roomtest/' /etc/mask.conf > /tmp/room-mask.conf
+MASK_CONF=/tmp/room-mask.conf timeout 400 mask -y room first < /dev/null > /data/mask/room.log 2>&1
+grep -q "GOLEM READY (room)" /data/mask/room.log && echo "QEMU ROOM: the save first started as a sealed computer" || tail -20 /data/mask/room.log
+grep -q "its copy is deleted" /data/mask/room.log && echo "QEMU ROOM: it closed and its copy was deleted"
 echo "ROOM TEST DONE"
 } > /dev/ttyS0 2>&1

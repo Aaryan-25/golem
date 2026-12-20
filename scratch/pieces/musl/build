@@ -1,0 +1,7 @@
+# musl: the C library, built from source. Its loader (/lib/ld-musl-x86_64.so.1) starts programs that use
+# shared pieces (Mesa); its headers and libc.a are what the compiler piece builds with.
+./configure --prefix=/usr --syslibdir=/lib >/dev/null
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install
+ln -sf ../usr/lib/libc.so "$DEST/lib/ld-musl-x86_64.so.1"     # (relative, so it works in any save)
+ln -sf ld-musl-x86_64.so.1 "$DEST/lib/libc.musl-x86_64.so.1"  # the name programs built on Alpine ask for

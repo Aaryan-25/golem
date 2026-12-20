@@ -1,0 +1,13 @@
+#!/bin/sh
+# battery: run every two minutes (crontabs/root). Below 10% and not charging: a warning on every screen
+# and in Lantern (F20).
+for b in /sys/class/power_supply/BAT*; do
+    [ -e "$b/capacity" ] || continue
+    c=$(cat "$b/capacity"); s=$(cat "$b/status")
+    if [ "$c" -lt 10 ] && [ "$s" = Discharging ]; then
+        echo "Battery low: $c%. Plug in the charger." | wall 2>/dev/null
+        lantern-menu --send notify "Battery low: $c%" >/dev/null 2>&1
+        logger -t battery "low: $c%"
+    fi
+done
+exit 0

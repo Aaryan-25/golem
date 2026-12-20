@@ -1,0 +1,3 @@
+what: F17 sound: the library programs play and record with (SDL loads it when it plays sound)
+needs: musl
+built-with: musl gcc

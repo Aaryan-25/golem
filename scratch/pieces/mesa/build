@@ -1,0 +1,14 @@
+# Mesa 24.2 (pinned: newer Mesa needs LLVM to build the Intel driver). Drivers: iris (Intel HD 500 on the Dell,
+# Intel UHD on the Asus) and softpipe (any PC, no graphics chip needed). EGL, GLES2, GBM; Wayland only.
+# One shared piece: Lantern and Needle both use it. Its C++ library is baked in (no libstdc++ needed).
+part zlib expat libdrm wayland-protocols
+meson setup b --prefix=/usr --libdir=lib --buildtype=release -Db_ndebug=true \
+    -Dplatforms=wayland -Dgallium-drivers=iris,softpipe -Dvulkan-drivers= -Dllvm=disabled \
+    -Dglx=disabled -Degl=enabled -Dgbm=enabled -Dgles1=disabled -Dgles2=enabled -Dshared-glapi=enabled \
+    -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dlmsensors=disabled \
+    -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled -Dgallium-nine=false \
+    -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dmicrosoft-clc=disabled -Dosmesa=false -Dbuild-tests=false \
+    -Dcpp_link_args="-static-libstdc++ -static-libgcc" -Dc_link_args="-static-libgcc" >/dev/null
+ninja -C b >/dev/null
+DESTDIR="$DEST" ninja -C b install >/dev/null
+ninja -C b install >/dev/null                      # into the builder too, for Lantern and Needle

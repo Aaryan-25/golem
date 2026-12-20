@@ -1,0 +1,5 @@
+# GNU make. Static.
+./configure -q --prefix=/usr --disable-nls LDFLAGS=-static >/dev/null
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install >/dev/null
+rm -rf "$DEST/usr/share"

@@ -1,0 +1,3 @@
+# libdisplay-info (part): reads what a screen says about itself (size, modes). Static.
+meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true >/dev/null
+ninja -C b install >/dev/null

@@ -1,0 +1,6 @@
+# GLib (part): the helper library QEMU is written on. Static, inside qemu.
+meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
+    -Dtests=false -Dintrospection=disabled -Dnls=disabled -Dman-pages=disabled -Dlibmount=disabled \
+    -Dselinux=disabled -Dxattr=false -Dlibelf=disabled -Dsysprof=disabled -Ddocumentation=false \
+    --wrap-mode=nodownload >/dev/null
+ninja -C b install >/dev/null

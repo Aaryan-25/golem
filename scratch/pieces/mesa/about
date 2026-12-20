@@ -1,0 +1,3 @@
+what: F15 drawing with the graphics chip: Intel iris (Dell, Asus) and softpipe (any PC), no LLVM
+needs: musl wayland
+built-with: musl gcc g++ meson python3 py3-mako

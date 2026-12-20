@@ -22,6 +22,12 @@ if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
         fi
         echo "golem: couldn't start the save $save from the disk; running from memory" > /dev/console
     fi
+    if grep -q golem.room /proc/cmdline; then                  # a room: the save is already its disk (from Mask, over 9p)
+        mount -t tmpfs tmp /tmp
+        hostname golem-room; echo "GOLEM READY (room)" > /dev/ttyS0 2>/dev/null
+        grep -q golem.roomtest /proc/cmdline && { sync; poweroff -f; }     # the test only checks it starts
+        exec /sbin/init
+    fi
     if command -v mkfs.btrfs >/dev/null; then
         mkdir -p /run/ram /mnt/top /mnt/new
         mount -t tmpfs -o size=75% ram /run/ram

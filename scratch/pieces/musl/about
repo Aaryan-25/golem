@@ -1,0 +1,3 @@
+what: F9 the C library: the loader every program that isn't one file needs, and what the compiler builds with
+needs:
+built-with: gcc

@@ -1,0 +1,2 @@
+# wayland-protocols (part, only while building): the descriptions of what desktop and programs say to each other.
+meson setup b --prefix="$SYS" -Dtests=false >/dev/null && ninja -C b install >/dev/null

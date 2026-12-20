@@ -1,0 +1,8 @@
+#!/bin/sh
+# usb: called by mdev when a USB stick's part comes or goes. Opens it at /run/media/NAME.
+d=/run/media/$MDEV
+case "$ACTION" in
+    add|"") mkdir -p "$d" && mount "/dev/$MDEV" "$d" 2>/dev/null && logger -t usb "opened $MDEV at $d" || rmdir "$d" 2>/dev/null;;
+    remove) umount -l "$d" 2>/dev/null; rmdir "$d" 2>/dev/null; logger -t usb "closed $MDEV";;
+esac
+exit 0

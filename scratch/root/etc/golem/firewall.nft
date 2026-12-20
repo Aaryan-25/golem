@@ -1,0 +1,15 @@
+# firewall.nft: the firewall's rules (nftables). Nothing comes in unless it's an answer to something this
+# computer asked for. Going out is allowed. Change a line, then:  nft -f /etc/golem/firewall.nft
+flush ruleset
+table inet golem {
+    chain in {
+        type filter hook input priority 0; policy drop;
+        ct state established,related accept          # answers to what we asked for
+        iif lo accept                                # the computer talking to itself
+        meta l4proto { icmp, ipv6-icmp } accept      # ping and the network's own notes
+        udp dport { 68, 546 } accept                 # getting an address (DHCP)
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+}
