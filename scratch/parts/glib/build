@@ -1,6 +1,7 @@
-# GLib (part): the helper library QEMU is written on. Static, inside qemu.
+# GLib (part): the helper library QEMU is written on. Static, inside qemu. (It fetches proxy-libintl, a tiny
+# stand-in for translations, from GitHub: musl has none of its own.)
 meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
     -Dtests=false -Dintrospection=disabled -Dnls=disabled -Dman-pages=disabled -Dlibmount=disabled \
-    -Dselinux=disabled -Dxattr=false -Dlibelf=disabled -Dsysprof=disabled -Ddocumentation=false \
-    --wrap-mode=nodownload
+    -Dselinux=disabled -Dxattr=false -Dlibelf=disabled -Dsysprof=disabled -Ddocumentation=false
+
 ninja -C b install
