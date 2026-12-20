@@ -1,31 +1,91 @@
 #!/bin/sh
-# make.sh: build every piece in order (pieces/NAME: source + build), then the start-up image.
-# Runs in Alpine Linux (musl), on GitHub. A piece's checksum that isn't pinned yet is printed as  PIN: name sum.
+# make.sh: the glue. Builds every piece (pieces/NAME: source, build, about) into its own folder,
+# /pieces/NAME-VERSION, writes its note (/pieces/NAME-VERSION/piece), links its files into place,
+# then checks the map: every link points to a piece that's here, and no file is off the map.
+# Runs in Alpine Linux (musl), on GitHub. A download that isn't pinned yet is printed as  PIN: name sum.
 set -eu
-HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; export OUT
-apk add -q bash build-base openssl-dev openssl-libs-static zlib-static ca-certificates linux-headers bc bison flex perl elfutils-dev openssl-dev xz curl git cpio diffutils findutils tar bzip2
-rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$OUT/root" "$WORK"
+HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/root; PIECES=$ROOT/pieces
+export OUT HERE
+apk add -q bash build-base openssl-dev openssl-libs-static zlib-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2
+rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK"
+ORDER="firmware busybox certificates curl doas mask carapace glue linux"
 
-fetch() {                                   # get a piece's source into $WORK/NAME
-    name=$1; dir=$WORK/$name; mkdir -p "$dir"
+fetch() {                       # get a piece's source into $WORK/NAME/src; sets VER, SRC and SUM for its note
+    name=$1; dir=$WORK/$name; mkdir -p "$dir/src"; SUM=-
     set -- $(head -1 "$HERE/pieces/$name/source")
+    if [ "$1" = latest-stable ]; then           # Linux: the newest stable release from kernel.org
+        set -- "$(curl -fsSL https://www.kernel.org/releases.json | tr ',' '\n' | grep -o 'https://cdn.kernel.org[^"]*linux-[0-9.]*\.tar\.xz' | head -1)" "$2"
+    fi
     case "$1" in
-    git)   git clone -q --depth 1 --branch "$3" "$2" "$dir/src"; echo "$name: $(git -C "$dir/src" rev-parse --short HEAD)";;
-    files) mkdir -p "$dir/src"; tail -n +2 "$HERE/pieces/$name/source" | while read -r f to; do   # where it is, where it goes
-               [ -n "$f" ] && { curl -fsSL --create-dirs -o "$dir/src/${to:-$f}" "$2/$f" || echo "MISSING: $f"; }; done;;
-    *)     curl -fsSL -o "$dir/archive" "$1"
-           sum=$(sha256sum "$dir/archive" | cut -d' ' -f1)
-           if [ "$2" = unpinned ]; then echo "PIN: $name $sum"
-           elif [ "$2" != "$sum" ]; then echo "$name: checksum doesn't match: refusing it"; exit 1; fi
-           mkdir -p "$dir/src"; tar -xf "$dir/archive" -C "$dir/src" --strip-components=1;;
+    git)    git clone -q --depth 1 --branch "$3" "$2" "$dir/src"
+            SRC=$2; SUM="git $(git -C "$dir/src" rev-parse HEAD)"; VER="git-$(git -C "$dir/src" rev-parse --short HEAD)";;
+    files)  tail -n +2 "$HERE/pieces/$name/source" | while read -r f to; do   # where it is, where it goes
+                [ -n "$f" ] && { curl -fsSL --create-dirs -o "$dir/src/${to:-$f}" "$2/$f" || echo "MISSING: $f"; }; done
+            SRC="$2 (the files listed in pieces/$name/source)"; VER=$(date +%Y%m%d)
+            SUM="sha256 $(cd "$dir/src" && find . -type f | sort | xargs cat | sha256sum | cut -d' ' -f1) (all files)";;
+    local)  SRC="golem repo: scratch/$2"; VER="git-$(git -c safe.directory='*' -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo local)";;
+    alpine) VER=$(apk info -v "$2" 2>/dev/null | head -1 | sed "s/^$2-//; s/-r[0-9]*$//"); SRC="Alpine package $2";;
+    *)      curl -fsSL -o "$dir/archive" "$1"
+            sum=$(sha256sum "$dir/archive" | cut -d' ' -f1); SRC=$1; SUM="sha256 $sum"
+            VER=$(basename "$1" | sed -E 's/\.tar\..*$//; s/^[^0-9]*-([0-9])/\1/')
+            if [ "$2" = unpinned ]; then echo "PIN: $name $sum"
+            elif [ "$2" != "$sum" ]; then echo "$name: checksum doesn't match: refusing it"; exit 1; fi
+            tar -xf "$dir/archive" -C "$dir/src" --strip-components=1;;
     esac
 }
 
-for name in firmware busybox curl doas mask carapace linux; do
+about() { sed -n "s/^$2: //p" "$HERE/pieces/$1/about"; }          # one line of a piece's about file
+folder_of() { awk -v n="$1" '$1 == n { print $2 }' "$WORK/folders"; }
+built_with() {                  # Alpine package names -> name-version, as the borrowed compiler had them
+    for p in $(about "$1" built-with); do
+        v=$(apk info -v "$p" 2>/dev/null | head -1 | sed 's/-r[0-9]*$//'); printf '%s ' "${v:-$p}"
+    done
+}
+
+# 1. Build each piece into its own folder.
+for name in $ORDER; do
     echo "== $name"; fetch "$name"
+    DEST=$PIECES/$name-$VER; export DEST; mkdir -p "$DEST"
     (cd "$WORK/$name/src" && . "$HERE/pieces/$name/build")
+    echo "$name $name-$VER" >> "$WORK/folders"
+    printf 'source: %s\nfingerprint: %s\n' "$SRC" "$SUM" > "$WORK/$name.from"
 done
 
-cp -a "$HERE/root/." "$OUT/root/"           # init and /etc: ours
-(cd "$OUT/root" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$OUT/boot/initramfs.gz"
+# 2. Each piece's note. Needs are names in about; here they become the folders that were built.
+for name in $ORDER; do
+    f=$(folder_of "$name"); needs=
+    for n in $(about "$name" needs); do x=$(folder_of "$n"); needs="$needs ${x:-$n}"; done   # unknown: stays a name (MISSING)
+    { echo "name: $name"; echo "version: ${f#"$name"-}"; echo "what: $(about "$name" what)"
+      cat "$WORK/$name.from"; echo "built-with: $(built_with "$name")"; echo "needs:$needs"
+    } > "$PIECES/$f/piece"
+done
+# The seed: the borrowed compiler that built every piece. Not on this system, but on the map.
+SEED=$PIECES/seed-alpine-$(cat /etc/alpine-release); mkdir -p "$SEED"
+{ echo "name: seed"; echo "version: alpine-$(cat /etc/alpine-release)"
+  echo "what: the borrowed compiler that built every piece (it isn't on this system)"
+  echo "source: Docker image alpine (on GitHub)"; echo "fingerprint: -"
+  echo "built-with: $(apk info -v gcc musl binutils make 2>/dev/null | sed 's/-r[0-9]*$//' | tr '\n' ' ')"; echo "needs:"
+} > "$SEED/piece"
+
+# 3. Link every piece's files into place: /bin/curl -> /pieces/curl-8.17.0/bin/curl. Two pieces can't own one path.
+for d in "$PIECES"/*/; do
+    f=$(basename "$d")
+    (cd "$d" && find . ! -type d ! -path ./piece) | sed 's|^\./||' | while read -r rel; do
+        [ -e "$ROOT/$rel" ] || [ -L "$ROOT/$rel" ] && { echo "two pieces want /$rel (one is $f)"; exit 1; }
+        mkdir -p "$(dirname "$ROOT/$rel")"; ln -s "/pieces/$f/$rel" "$ROOT/$rel"
+    done
+done
+mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/root"   # made while running: empty here
+
+# 4. Check the map. A file off the map (not in /pieces, not a link into it) stops the build.
+strays=$(cd "$ROOT" && find . ! -type d | sed 's|^\.||' | while read -r p; do
+    case "$p" in /pieces/*) continue;; esac
+    case "$(readlink "$ROOT$p" 2>/dev/null)" in /pieces/*) continue;; esac
+    echo "$p"; done)
+[ -z "$strays" ] || { echo "OFF THE MAP (no piece owns these):"; echo "$strays"; exit 1; }
+echo "No strays: every file belongs to a piece."
+printf 'from = %s\n' "$ROOT" > "$WORK/mask.conf"
+MASK_CONF=$WORK/mask.conf "$(folder_of mask | sed "s|^|$PIECES/|")/bin/mask" map   # stops the build if a link is MISSING
+
+(cd "$ROOT" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$OUT/boot/initramfs.gz"
 ls -lh "$OUT/boot"

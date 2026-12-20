@@ -1,2 +1,2 @@
 # Firmware: only the files the Dell (Intel 7265 Wi-Fi, HD 500) and the Asus (MediaTek MT7921, Realtek network) need.
-mkdir -p "$OUT/root/lib/firmware" && cp -r ./* "$OUT/root/lib/firmware/"
+mkdir -p "$DEST/lib/firmware" && cp -r ./* "$DEST/lib/firmware/"

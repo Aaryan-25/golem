@@ -1,0 +1,3 @@
+what: F2 talks to the hardware (it lives on the pendrive at /boot/vmlinuz)
+needs: firmware
+built-with: gcc

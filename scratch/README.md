@@ -1,6 +1,13 @@
 # Golem from scratch
 
-The new OS, built from pieces, with no Guix or Nix underneath. Each piece is a folder in `pieces/`:
+The new OS, built from pieces, with no Guix or Nix underneath. `make.sh` is the glue: every piece is built into
+its own folder on the system, `/pieces/NAME-VERSION/`, with a note (`piece`) saying what it does, where it came
+from, its fingerprint, what it was built with and which pieces it needs. Every other file is a link into a piece
+(`/bin/curl -> /pieces/curl-8.17.0/bin/curl`), so Mask's map (`mask where`, `mask map`, `mask breaks`) covers all
+of it. The build stops if any file belongs to no piece, or if a piece needs one that isn't there.
+The borrowed compiler that built everything is on the map too, as the piece `seed`.
+
+Each piece is a folder in `pieces/`, with an `about` file (what it does, what it needs, what it's built with):
 `source` says where it comes from (address and sha256 checksum; "unpinned" until the first build prints it), `build` says how it's built.
 `make.sh` builds them in order into one bootable ISO. Swap a piece by changing its folder.
 

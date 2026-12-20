@@ -1,4 +1,4 @@
 # OpenDoas: run a command as admin (F30). Static, no PAM.
 ./configure --without-pam --without-timestamp >/dev/null
 make -s LDFLAGS=-static
-install -Dm4755 doas "$OUT/root/bin/doas"
+install -Dm4755 doas "$DEST/bin/doas"

@@ -1,0 +1,3 @@
+what: F10 commands and shell, F6 start-up, F12 devices, F29 users, DHCP, logs, clock
+needs: linux
+built-with: musl gcc
