@@ -1,0 +1,5 @@
+# Carapace Scavenger: tasks from Claude (only after your y), reports back, and carapace-update. Static, with musl.
+make -s CC=gcc LDFLAGS=-static
+install -Dm755 carapace "$OUT/root/bin/carapace"
+install -Dm755 scripts/carapace-update "$OUT/root/bin/carapace-update"
+install -Dm644 carapace.conf "$OUT/root/etc/carapace.conf"

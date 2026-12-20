@@ -14,6 +14,7 @@ Version 1 is the bare start: it boots to a shell.
 | curl | F41 downloads, F33 trusted websites | curl, static, with the website certificates |
 | doas | F30 admin commands | OpenDoas |
 | mask | F45-F49 the map and saves | Mask, built with musl |
+| carapace | tasks from Claude, reports, carapace-update | Carapace Scavenger, static |
 | root | F5 opening the system, F40 network (cable and phone tethering), glue | `init`, `net-up`, `/etc`: ours |
 
 Boot: GRUB for now (F1; Limine later). Everything runs from memory: nothing on the laptop's disk is touched.

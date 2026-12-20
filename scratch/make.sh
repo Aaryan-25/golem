@@ -21,7 +21,7 @@ fetch() {                                   # get a piece's source into $WORK/NA
     esac
 }
 
-for name in firmware busybox curl doas mask linux; do
+for name in firmware busybox curl doas mask carapace linux; do
     echo "== $name"; fetch "$name"
     (cd "$WORK/$name/src" && . "$HERE/pieces/$name/build")
 done
