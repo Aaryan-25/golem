@@ -44,7 +44,7 @@ jobs:
               esac
               for part in $(sed -n 's/^part //p' scratch/pieces/$p/build); do cat scratch/parts/$part/*; done
             done
-          } | sha256sum | cut -c1-16 > key
+          } | grep -v '^[[:space:]]*#' | sha256sum | cut -c1-16 > key    # comment lines don't count: adding comments rebuilds nothing
           echo "key=$(cat key)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: cache
