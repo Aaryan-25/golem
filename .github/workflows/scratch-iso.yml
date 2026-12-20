@@ -32,6 +32,16 @@ jobs:
           grep -q "HTTPS OK" serial.log || { sed -n '/NET:/,$p' serial.log | head -40; echo "it has no working internet (needed for carapace task)"; exit 1; }
           echo "INTERNET: secure websites work, so carapace task can download"
           kill %1 || true
+      - name: Rooms (Mantle of Lies) - curl fenced in by the kernel, refusals logged
+        run: |
+          qemu-system-x86_64 -enable-kvm -m 512 -kernel scratch/out/boot/vmlinuz -initrd scratch/out/boot/initramfs.gz \
+            -append "console=ttyS0 quiet audit=1 golem.test" -nic user,model=virtio-net-pci -display none -serial file:room.log -no-reboot &
+          for i in $(seq 1 60); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
+          kill %1 || true
+          grep "ROOM" room.log || true
+          for want in "from its room" "own data folder" "refused outside" "in the log" "no strays"; do
+            grep -q "$want" room.log || { tail -40 room.log; echo "room test failed: $want"; exit 1; }
+          done
       - name: Publish it (Releases)
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

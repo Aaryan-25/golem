@@ -1,0 +1,13 @@
+#!/bin/sh
+# room-test: runs only when the system is started with golem.test (GitHub's virtual laptop does this).
+# curl in its room: secure websites still work, a write outside its room is refused and logged.
+grep -q golem.test /proc/cmdline || exit 0
+for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; done
+{
+mask run curl -sfI -m 15 https://api.github.com >/dev/null && echo "ROOM: curl reached a secure website from its room"
+mask run curl -s -m 15 -o /data/curl/page https://api.github.com && [ -s /data/curl/page ] && echo "ROOM: curl wrote in its own data folder"
+mask run curl -s -m 15 -o /etc/golem/sneaky https://api.github.com; [ -e /etc/golem/sneaky ] || echo "ROOM: curl was refused outside its room"
+grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the refusal is in the log: $(tail -1 /data/mask/refused.log)"
+mask strays >/dev/null && echo "ROOM: still no strays"
+echo "ROOM TEST DONE"
+} > /dev/ttyS0 2>&1

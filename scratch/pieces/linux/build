@@ -9,6 +9,8 @@ for o in BTRFS_FS VFAT_FS FAT_FS ISO9660_FS EXFAT_FS NLS_ISO8859_1 NLS_CODEPAGE_
     ./scripts/config -e "$o"
 done
 ./scripts/config --set-str EXTRA_FIRMWARE "" -e FW_LOADER
+# Rooms (Mantle of Lies): the kernel's own fence, Landlock, and its notes about refusals (audit).
+./scripts/config -e SECURITY -e SECURITY_LANDLOCK -e AUDIT --set-str LSM "landlock,lockdown,yama,integrity,bpf"
 make -s olddefconfig
 make -s -j"$(nproc)" bzImage
 cp arch/x86/boot/bzImage "$OUT/boot/vmlinuz"
