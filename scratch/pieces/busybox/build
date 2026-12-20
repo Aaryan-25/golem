@@ -1,0 +1,5 @@
+# BusyBox: commands, shell, init, mdev, runit's runsv, syslogd, crond, ntpd: one static program, built with musl.
+make -s defconfig
+sed -i 's/^# CONFIG_STATIC is not set/CONFIG_STATIC=y/; s/^CONFIG_TC=y/# CONFIG_TC is not set/' .config   # tc doesn't build on new kernels
+make -s -j"$(nproc)"
+make -s CONFIG_PREFIX="$OUT/root" install

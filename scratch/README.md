@@ -1,0 +1,18 @@
+# Golem from scratch
+
+The new OS, built from pieces, with no Guix or Nix underneath. Each piece is a folder in `pieces/`:
+`source` says where it comes from (address and sha256 checksum), `build` says how it's built.
+`make.sh` builds them in order into one bootable ISO. Swap a piece by changing its folder.
+
+Version 1 is the bare start: it boots to a shell.
+
+| Piece | What it does (pieces.txt) | Now |
+|---|---|---|
+| linux | F2 talk to the hardware | Linux, drivers for the Dell and the Asus built in |
+| firmware | F3 chip firmware | only the Wi-Fi, graphics and network files those laptops need |
+| busybox | F10 commands and shell, F6 starting services, F12 devices | BusyBox, built with musl (F9) |
+| mask | F45-F49 the map and saves | Mask, built with musl |
+| root | F5 opening the system, glue | `init` and `/etc`: ours |
+
+Boot: GRUB for now (F1; Limine later). Everything runs from memory: nothing on the laptop's disk is touched.
+Built on GitHub: Actions → "Golem from scratch". The ISO appears under Releases as `scratch-N`.

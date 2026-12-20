@@ -1,0 +1,7 @@
+# inittab: what BusyBox's init starts. A shell on screens 1 to 3 (Ctrl+Alt+F1..F3) and on the serial line.
+tty1::respawn:-/bin/sh
+tty2::askfirst:-/bin/sh
+tty3::askfirst:-/bin/sh
+ttyS0::respawn:-/bin/sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/bin/umount -a -r

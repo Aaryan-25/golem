@@ -1,0 +1,4 @@
+# Mask: the map and saves. Built static with musl, so it needs nothing else on the system.
+make -s CC="gcc -static"
+install -Dm755 mask "$OUT/root/bin/mask"
+install -Dm644 mask.conf "$OUT/root/etc/mask.conf"

@@ -1,0 +1,7 @@
+files https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main
+iwlwifi-7265D-29.ucode
+mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin
+mediatek/WIFI_RAM_CODE_MT7961_1.bin
+i915/bxt_dmc_ver1_07.bin
+i915/kbl_dmc_ver1_04.bin
+rtl_nic/rtl8168h-2.fw

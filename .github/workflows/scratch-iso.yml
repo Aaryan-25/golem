@@ -1,0 +1,34 @@
+# Golem from scratch: build every piece (in Alpine, with musl), make the ISO, start it in a virtual laptop, publish.
+name: Golem from scratch
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scratch/**', '.github/workflows/scratch-iso.yml']
+permissions:
+  contents: write
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build every piece (Alpine, musl)
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:3.21 sh scratch/make.sh
+      - name: Make the ISO (GRUB for now)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq grub-pc-bin grub-efi-amd64-bin xorriso mtools qemu-system-x86 >/dev/null
+          sudo cp scratch/out/boot/vmlinuz scratch/out/boot/initramfs.gz scratch/iso/boot/
+          grub-mkrescue -o golem-scratch.iso scratch/iso 2>&1 | tail -2
+          ls -lh golem-scratch.iso
+      - name: Start it in a virtual laptop (waits for the shell)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          qemu-system-x86_64 -enable-kvm -m 512 -cdrom golem-scratch.iso -display none -serial file:serial.log -no-reboot &
+          for i in $(seq 1 60); do grep -q "GOLEM READY" serial.log 2>/dev/null && break; sleep 2; done
+          kill %1 || true
+          grep -q "GOLEM READY" serial.log || { tail -60 serial.log; echo "::error::it didn't start"; exit 1; }
+          echo "STARTED: Golem from scratch reached its shell"
+      - name: Publish it (Releases)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "scratch-${{ github.run_number }}" golem-scratch.iso --title "Golem from scratch (${{ github.run_number }})" --notes "The bare start: Linux, BusyBox, Mask. Write it to a USB stick (Rufus or dd) and start from it. Runs from memory; nothing on the disk is touched."
