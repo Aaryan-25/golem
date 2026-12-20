@@ -1,2 +1,2 @@
 # libudev-zero (part): lists devices (keyboard, touchpad, screens) straight from /sys, with no udev daemon. Static.
-make -s CFLAGS="-O2 -fPIC" PREFIX="$SYS" install-static >/dev/null
+make -s CFLAGS="-O2 -fPIC" PREFIX="$SYS" install-static

@@ -1,3 +1,3 @@
 # expat (part): reads XML (Wayland's protocol files, Mesa's driver settings). Static.
-CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --disable-shared --enable-static --without-docbook --without-examples --without-tests >/dev/null
-make -s -j"$(nproc)" install >/dev/null
+CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --disable-shared --enable-static --without-docbook --without-examples --without-tests
+make -s -j"$(nproc)" install

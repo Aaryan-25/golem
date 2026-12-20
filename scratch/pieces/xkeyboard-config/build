@@ -1,4 +1,4 @@
 # xkeyboard-config: every keyboard layout, as data (/usr/share/X11/xkb). Lantern and Needle read it.
-meson setup b --prefix=/usr -Dxorg-rules-symlinks=false >/dev/null
-DESTDIR="$DEST" ninja -C b install >/dev/null
+meson setup b --prefix=/usr -Dxorg-rules-symlinks=false
+DESTDIR="$DEST" ninja -C b install
 rm -rf "$DEST/usr/share/man" "$DEST/usr/share/locale" "$DEST/usr/share/pkgconfig"

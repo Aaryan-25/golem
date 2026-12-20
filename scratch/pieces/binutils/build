@@ -1,7 +1,7 @@
 # binutils: as, ld, ar, objdump, strip … Static, so they run on any Golem.
 ./configure -q --prefix=/usr --disable-nls --disable-werror --disable-gprofng --disable-gdb --disable-sim \
-    --disable-shared --enable-static --with-static-standard-libraries --enable-deterministic-archives >/dev/null
-make -s -j"$(nproc)" configure-host >/dev/null
-make -s -j"$(nproc)" LDFLAGS=-all-static >/dev/null
-make -s DESTDIR="$DEST" install >/dev/null
+    --disable-shared --enable-static --with-static-standard-libraries --enable-deterministic-archives
+make -s -j"$(nproc)" configure-host
+make -s -j"$(nproc)" LDFLAGS=-all-static
+make -s DESTDIR="$DEST" install
 rm -rf "$DEST/usr/share" "$DEST/usr/lib/bfd-plugins"

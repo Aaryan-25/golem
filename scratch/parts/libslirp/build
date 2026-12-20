@@ -1,3 +1,3 @@
 # libslirp (part): a room's own pretend network, when its permissions allow internet. Static, inside qemu.
-meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true >/dev/null
-ninja -C b install >/dev/null
+meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true
+ninja -C b install

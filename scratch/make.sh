@@ -8,7 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd); OUT=$HERE/out; WORK=$HERE/work; ROOT=$OUT/r
 export OUT HERE
 apk add -q bash build-base openssl-dev openssl-libs-static zlib-static lzo-dev zstd-dev zstd-static pkgconf libnl3-dev libnl3-static clang lld llvm nasm mtools ncurses-dev ncurses-static ca-certificates linux-headers bc bison flex perl elfutils-dev xz curl git cpio diffutils findutils tar bzip2 \
     meson ninja cmake python3 py3-mako py3-yaml py3-packaging gettext m4 autoconf automake libtool texinfo unzip patch rsync
-rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK"
+rm -rf "$OUT" "$WORK"; mkdir -p "$OUT/boot" "$PIECES" "$WORK/logs"
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).
 ORDER="firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace
@@ -30,7 +30,7 @@ fetch() {                       # get a piece's source into $WORK/NAME/src; sets
         set -- "$(curl -fsSL https://www.kernel.org/releases.json | tr ',' '\n' | grep -o 'https://cdn.kernel.org[^"]*linux-[0-9.]*\.tar\.xz' | head -1)" "$2"
     fi
     case "$1" in
-    git)    git clone -q --depth 1 --branch "$3" "$2" "$dir/src"
+    git)    git -c advice.detachedHead=false clone -q --depth 1 --branch "$3" "$2" "$dir/src"
             SRC=$2; SUM="git $(git -C "$dir/src" rev-parse HEAD)"; VER="git-$(git -C "$dir/src" rev-parse --short HEAD)"
             case "$3" in *[0-9]*.*) VER=$(echo "$3" | sed 's/^[^0-9]*//');; esac;;      # a release tag: its version
     files)  tail -n +2 "$recipe/source" | while read -r f to; do   # where it is, where it goes
@@ -53,7 +53,9 @@ part() {                        # part NAME …: build parts (scratch/parts/NAME
         if ! grep -q "^$p " "$WORK/parts.done" 2>/dev/null; then
             echo "   part $p"
             ( fetch "$p" "$HERE/parts/$p" "$WORK/parts/$p"
-              cd "$WORK/parts/$p/src" && . "$HERE/parts/$p/build"
+              trap 'tail -60 "$WORK/logs/part-$p.log"; echo "part $p failed (above: the end of its log)"' EXIT
+              cd "$WORK/parts/$p/src"; . "$HERE/parts/$p/build" > "$WORK/logs/part-$p.log" 2>&1
+              trap - EXIT
               echo "$p $VER $SRC $SUM" >> "$WORK/parts.done" )
             rm -rf "$WORK/parts/$p"
         fi
@@ -77,7 +79,10 @@ home_of() { if on_iso "$1"; then echo "$PIECES"; else echo "$OFF"; fi; }   # whe
 for name in $ORDER; do
     echo "== $name"; fetch "$name"
     DEST=$(home_of "$name")/$name-$VER; PIECE=$name; export DEST PIECE; mkdir -p "$DEST"
-    (cd "$WORK/$name/src" && . "$HERE/pieces/$name/build")
+    trap 'tail -80 "$WORK/logs/$name.log"; echo "$name failed (above: the end of its build log)"' EXIT
+    (cd "$WORK/$name/src" && . "$HERE/pieces/$name/build") > "$WORK/logs/$name.log" 2>&1
+    trap - EXIT
+    grep -h '^ *part \|^PIN:' "$WORK/logs/$name.log" || true
     echo "$name $name-$VER" >> "$WORK/folders"
     printf 'source: %s\nfingerprint: %s\n' "$SRC" "$SUM" > "$WORK/$name.from"
     rm -rf "$WORK/$name"                       # its source isn't needed any more (GitHub's disk is small)

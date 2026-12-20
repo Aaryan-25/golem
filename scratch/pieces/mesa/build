@@ -8,7 +8,7 @@ meson setup b --prefix=/usr --libdir=lib --buildtype=release -Db_ndebug=true \
     -Dlibunwind=disabled -Dvalgrind=disabled -Dzstd=disabled -Dlmsensors=disabled \
     -Dvideo-codecs= -Dgallium-va=disabled -Dgallium-vdpau=disabled -Dgallium-xa=disabled -Dgallium-nine=false \
     -Dgallium-opencl=disabled -Dgallium-rusticl=false -Dmicrosoft-clc=disabled -Dosmesa=false -Dbuild-tests=false \
-    -Dcpp_link_args="-static-libstdc++ -static-libgcc" -Dc_link_args="-static-libgcc" >/dev/null
-ninja -C b >/dev/null
-DESTDIR="$DEST" ninja -C b install >/dev/null
-ninja -C b install >/dev/null                      # into the builder too, for Lantern and Needle
+    -Dcpp_link_args="-static-libstdc++ -static-libgcc" -Dc_link_args="-static-libgcc"
+ninja -C b
+DESTDIR="$DEST" ninja -C b install
+ninja -C b install                      # into the builder too, for Lantern and Needle

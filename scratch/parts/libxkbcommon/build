@@ -1,5 +1,5 @@
 # libxkbcommon (part): turns key presses into letters, by keyboard layout (from the piece xkeyboard-config). Static.
 meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
     -Denable-x11=false -Denable-wayland=false -Denable-docs=false -Denable-tools=false -Denable-xkbregistry=false \
-    -Dxkb-config-root=/usr/share/X11/xkb -Dx-locale-root=/usr/share/X11/locale >/dev/null
-ninja -C b install >/dev/null
+    -Dxkb-config-root=/usr/share/X11/xkb -Dx-locale-root=/usr/share/X11/locale
+ninja -C b install

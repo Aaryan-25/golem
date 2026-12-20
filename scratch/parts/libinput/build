@@ -1,5 +1,5 @@
 # libinput (part): keyboard, touchpad and mouse for the desktop (taps, scrolling, palm detection). Static.
 meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
     -Dlibwacom=false -Ddebug-gui=false -Dtests=false -Ddocumentation=false -Dinstall-tests=false \
-    -Dudev-dir="$SYS/lib/udev" >/dev/null
-ninja -C b install >/dev/null
+    -Dudev-dir="$SYS/lib/udev"
+ninja -C b install

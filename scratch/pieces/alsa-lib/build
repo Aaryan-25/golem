@@ -1,6 +1,6 @@
 # alsa-lib: sound. Shared, because SDL loads it only when a program plays a sound.
-./configure -q --prefix=/usr --disable-python --disable-topology --without-debug >/dev/null
+./configure -q --prefix=/usr --disable-python --disable-topology --without-debug
 make -s -j"$(nproc)"
-make -s DESTDIR="$DEST" install >/dev/null
-make -s install >/dev/null                         # into the builder too, for SDL
+make -s DESTDIR="$DEST" install
+make -s install                         # into the builder too, for SDL
 rm -rf "$DEST/usr/share/aclocal"

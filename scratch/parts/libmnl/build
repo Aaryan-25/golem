@@ -1,2 +1,2 @@
 # libmnl (part): talks to the kernel's network settings, for nftables. Static.
-./configure -q --prefix="$SYS" --disable-shared --enable-static >/dev/null && make -s install >/dev/null
+./configure -q --prefix="$SYS" --disable-shared --enable-static && make -s install

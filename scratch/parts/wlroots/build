@@ -2,5 +2,5 @@
 # No XWayland (your choice). Drawing with the graphics chip (GLES2), or pixman without one.
 meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
     -Dxwayland=disabled -Dbackends=drm,libinput -Drenderers=gles2 -Dallocators=gbm -Dsession=enabled \
-    -Dexamples=false -Dcolor-management=disabled -Dlibliftoff=disabled -Dxcb-errors=disabled >/dev/null
-ninja -C b install >/dev/null
+    -Dexamples=false -Dcolor-management=disabled -Dlibliftoff=disabled -Dxcb-errors=disabled
+ninja -C b install

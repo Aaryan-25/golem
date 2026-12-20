@@ -1,3 +1,3 @@
 # libffi (part): lets Wayland call functions it only knows at run time. Static.
-CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --libdir="$SYS/lib" --disable-shared --enable-static --disable-docs >/dev/null
-make -s -j"$(nproc)" install >/dev/null
+CFLAGS="-O2 -fPIC" ./configure -q --prefix="$SYS" --libdir="$SYS/lib" --disable-shared --enable-static --disable-docs
+make -s -j"$(nproc)" install

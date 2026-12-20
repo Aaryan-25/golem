@@ -6,9 +6,9 @@ part zlib libffi pcre2 glib pixman libslirp
     --disable-gcrypt --disable-curses --audio-drv-list= --disable-spice --disable-usb-redir --disable-libusb \
     --disable-guest-agent --disable-linux-io-uring --disable-libudev --disable-seccomp --disable-libssh --disable-bpf \
     --disable-capstone --disable-xkbcommon --disable-vte --disable-png --disable-zstd --disable-lzo --disable-snappy \
-    --disable-bzip2 --disable-libdw --enable-slirp --enable-virtfs --enable-kvm >/dev/null
-make -s -j"$(nproc)" >/dev/null
-make -s DESTDIR="$DEST" install >/dev/null
+    --disable-bzip2 --disable-libdw --enable-slirp --enable-virtfs --enable-kvm
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install
 cd "$DEST/usr/share/qemu" && rm -rf *.dtb openbios-* skiboot* u-boot* opensbi* hppa* s390* slof* palcode* qemu_vga.ndrv \
     edk2-a* edk2-r* edk2-l* edk2-i386* npcm* pnv-* petalogix* bamboo* canyonlands* QEMU,* vof* 2>/dev/null || true
 rm -rf "$DEST/usr/share/applications" "$DEST/usr/share/icons" "$DEST/usr/include" "$DEST/usr/libexec" "$DEST/var" 2>/dev/null || true

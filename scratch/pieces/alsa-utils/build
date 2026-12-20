@@ -1,6 +1,6 @@
 # alsa-utils: amixer (volume, what Lantern's volume row can use), aplay -l (sound cards), arecord.
 ./configure -q --prefix=/usr --disable-alsamixer --disable-alsaconf --disable-alsaloop --disable-bat --disable-xmlto \
-    --disable-rst2man --disable-nls --with-udev-rules-dir=/usr/lib/udev >/dev/null
+    --disable-rst2man --disable-nls --with-udev-rules-dir=/usr/lib/udev
 make -s -j"$(nproc)"
-make -s DESTDIR="$DEST" install >/dev/null
+make -s DESTDIR="$DEST" install
 rm -rf "$DEST/usr/share/man" "$DEST/usr/share/locale" "$DEST/usr/lib/udev" "$DEST/lib/systemd" "$DEST/usr/lib/systemd"

@@ -13,8 +13,8 @@ mkdir b && cd b
     --enable-languages=c,c++ --disable-bootstrap --disable-multilib --disable-nls --disable-libsanitizer \
     --disable-libgomp --disable-libquadmath --disable-libitm --disable-libvtv --disable-werror --disable-shared \
     --enable-default-pie=no --with-system-zlib=no --disable-lto --disable-plugin \
-    LDFLAGS=-static >/dev/null
-make -s -j"$(nproc)" >/dev/null
-make -s DESTDIR="$DEST" install-strip >/dev/null
+    LDFLAGS=-static
+make -s -j"$(nproc)"
+make -s DESTDIR="$DEST" install-strip
 rm -rf "$DEST/usr/share"
 ln -sf gcc "$DEST/usr/bin/cc"

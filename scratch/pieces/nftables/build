@@ -1,6 +1,6 @@
 # nftables: the firewall. One static program (nft); libmnl and libnftnl baked in. The rules are in the glue.
 part libmnl libnftnl
 ./configure -q --prefix=/usr --sysconfdir=/etc --disable-shared --enable-static --with-mini-gmp --without-cli \
-    --disable-man-doc --disable-python --without-json LDFLAGS=-static >/dev/null
-make -s -j"$(nproc)" LDFLAGS=-all-static >/dev/null
+    --disable-man-doc --disable-python --without-json LDFLAGS=-static
+make -s -j"$(nproc)" LDFLAGS=-all-static
 install -Dm755 src/nft "$DEST/usr/sbin/nft"

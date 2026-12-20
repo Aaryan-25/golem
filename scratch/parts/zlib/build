@@ -1,2 +1,2 @@
 # zlib (part): squeezing data. Static, inside the pieces that use it.
-CFLAGS="-O2 -fPIC" ./configure --static --prefix="$SYS" >/dev/null && make -s -j"$(nproc)" install >/dev/null
+CFLAGS="-O2 -fPIC" ./configure --static --prefix="$SYS" && make -s -j"$(nproc)" install
