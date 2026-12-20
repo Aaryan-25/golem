@@ -78,15 +78,15 @@ for d in "$PIECES"/*/; do
 done
 mkdir -p "$ROOT/dev" "$ROOT/proc" "$ROOT/sys" "$ROOT/run" "$ROOT/tmp" "$ROOT/root"   # made while running: empty here
 
-# 4. Check the map. A file off the map (not in /pieces, not a link into it) stops the build.
-strays=$(cd "$ROOT" && find . ! -type d | sed 's|^\.||' | while read -r p; do
-    case "$p" in /pieces/*) continue;; esac
-    case "$(readlink "$ROOT$p" 2>/dev/null)" in /pieces/*) continue;; esac
-    echo "$p"; done)
-[ -z "$strays" ] || { echo "OFF THE MAP (no piece owns these):"; echo "$strays"; exit 1; }
-echo "No strays: every file belongs to a piece."
+# 4. Each piece's own data folder, and the one shared folder (the list is in rooms.conf).
+for name in $ORDER; do mkdir -p "$ROOT/data/$name"; done
+for f in $(sed -n 's/^folders = //p' "$PIECES/$(folder_of mask)/etc/mask/rooms.conf"); do mkdir -p "$ROOT/shared/$f"; done
+
+# 5. Check the map with Mask itself: no strays, and every link points to a piece that's here.
+MASK="$PIECES/$(folder_of mask)/bin/mask"
 printf 'from = %s\n' "$ROOT" > "$WORK/mask.conf"
-MASK_CONF=$WORK/mask.conf "$(folder_of mask | sed "s|^|$PIECES/|")/bin/mask" map   # stops the build if a link is MISSING
+MASK_CONF=$WORK/mask.conf "$MASK" strays         # stops the build if a file belongs to no piece
+MASK_CONF=$WORK/mask.conf "$MASK" map            # stops the build if a link is MISSING
 
 (cd "$ROOT" && find . | cpio -o -H newc 2>/dev/null | gzip -9) > "$OUT/boot/initramfs.gz"
 ls -lh "$OUT/boot"
