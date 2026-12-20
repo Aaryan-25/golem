@@ -24,7 +24,7 @@ fetch() {                       # get a piece's source into $WORK/NAME/src; sets
             SRC="$2 (the files listed in pieces/$name/source)"; VER=$(date +%Y%m%d)
             SUM="sha256 $(cd "$dir/src" && find . -type f | sort | xargs cat | sha256sum | cut -d' ' -f1) (all files)";;
     local)  SRC="golem repo: scratch/$2"; VER="git-$(git -c safe.directory='*' -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo local)";;
-    alpine) VER=$(apk info -v "$2" 2>/dev/null | head -1 | sed "s/^$2-//; s/-r[0-9]*$//"); SRC="Alpine package $2";;
+    alpine) VER=$(apkver "$2"); SRC="Alpine package $2";;
     *)      curl -fsSL -o "$dir/archive" "$1"
             sum=$(sha256sum "$dir/archive" | cut -d' ' -f1); SRC=$1; SUM="sha256 $sum"
             VER=$(basename "$1" | sed -E 's/\.tar\..*$//; s/^[^0-9]*-([0-9])/\1/')
@@ -34,11 +34,12 @@ fetch() {                       # get a piece's source into $WORK/NAME/src; sets
     esac
 }
 
+apkver() { awk -v p="$1" '/^P:/ { n = substr($0, 3) } /^V:/ && n == p { sub(/-r[0-9]+$/, "", $0); print substr($0, 3); exit }' /lib/apk/db/installed; }
 about() { sed -n "s/^$2: //p" "$HERE/pieces/$1/about"; }          # one line of a piece's about file
 folder_of() { awk -v n="$1" '$1 == n { print $2 }' "$WORK/folders"; }
 built_with() {                  # Alpine package names -> name-version, as the borrowed compiler had them
     for p in $(about "$1" built-with); do
-        v=$(apk info -v "$p" 2>/dev/null | head -1 | sed 's/-r[0-9]*$//'); printf '%s ' "${v:-$p}"
+        v=$(apkver "$p"); printf '%s ' "$p${v:+-$v}"
     done
 }
 
@@ -64,7 +65,7 @@ SEED=$PIECES/seed-alpine-$(cat /etc/alpine-release); mkdir -p "$SEED"
 { echo "name: seed"; echo "version: alpine-$(cat /etc/alpine-release)"
   echo "what: the borrowed compiler that built every piece (it isn't on this system)"
   echo "source: Docker image alpine (on GitHub)"; echo "fingerprint: -"
-  echo "built-with: $(apk info -v gcc musl binutils make 2>/dev/null | sed 's/-r[0-9]*$//' | tr '\n' ' ')"; echo "needs:"
+  echo "built-with: $(for p in gcc musl binutils make; do printf '%s-%s ' "$p" "$(apkver "$p")"; done)"; echo "needs:"
 } > "$SEED/piece"
 
 # 3. Link every piece's files into place: /bin/curl -> /pieces/curl-8.17.0/bin/curl. Two pieces can't own one path.
