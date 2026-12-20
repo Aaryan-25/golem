@@ -11,8 +11,8 @@ fetch() {                                   # get a piece's source into $WORK/NA
     set -- $(head -1 "$HERE/pieces/$name/source")
     case "$1" in
     git)   git clone -q --depth 1 --branch "$3" "$2" "$dir/src"; echo "$name: $(git -C "$dir/src" rev-parse --short HEAD)";;
-    files) mkdir -p "$dir/src"; tail -n +2 "$HERE/pieces/$name/source" | while read -r f; do
-               [ -n "$f" ] && curl -fsSL --create-dirs -o "$dir/src/$f" "$2/$f"; done;;
+    files) mkdir -p "$dir/src"; tail -n +2 "$HERE/pieces/$name/source" | while read -r f to; do   # where it is, where it goes
+               [ -n "$f" ] && { curl -fsSL --create-dirs -o "$dir/src/${to:-$f}" "$2/$f" || echo "MISSING: $f"; }; done;;
     *)     curl -fsSL -o "$dir/archive" "$1"
            sum=$(sha256sum "$dir/archive" | cut -d' ' -f1)
            if [ "$2" = unpinned ]; then echo "PIN: $name $sum"
