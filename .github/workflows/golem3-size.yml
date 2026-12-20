@@ -1,0 +1,21 @@
+# Golem 3 size: what the pendrive is made of, biggest first (guix size). Run from the Actions tab.
+name: Golem 3 size
+on: workflow_dispatch
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: for r in mask-security lantern-menu needle-terminal; do git clone -q --depth 1 https://github.com/Aaryan-25/$r golem3/golem/src/$r; done
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+      - uses: PromyLOPh/guix-install-action@v1
+      - run: curl -fsSL https://substitutes.nonguix.org/signing-key.pub | sudo "$(command -v guix)" archive --authorize
+      - name: Every piece of the pendrive's system, biggest first
+        run: |
+          S='https://bordeaux.guix.gnu.org https://ci.guix.gnu.org https://substitutes.nonguix.org'
+          sys=$(guix time-machine -C golem3/channels.scm -- system build -L golem3 golem3/live.scm --substitute-urls="$S" | tail -1)
+          guix size "$sys" | sort -t' ' -k3 -rn > size.txt || true
+          guix size "$sys" | tail -1
+          echo "== biggest 45 (store item, total with what it needs, its own size, %)"
+          guix size "$sys" | sed 1d | sort -k3 -rn | head -45
