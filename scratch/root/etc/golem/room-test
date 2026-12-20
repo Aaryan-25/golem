@@ -25,6 +25,7 @@ mask changes first 2>/dev/null | grep -q note.txt && echo "SAVE: changes since f
 # ---- Golem 4, batch 4: extra memory, firewall, logs, jobs, sound ----
 grep -q zram0 /proc/swaps && echo "MEMORY: zram extra memory is on"
 nft list ruleset 2>/dev/null | grep -q 'policy drop' && echo "FIREWALL: on, nothing comes in unasked"
+for i in 1 2 3 4 5 6 7 8 9 10; do pidof syslogd >/dev/null && pidof crond >/dev/null && break; sleep 1; done   # they start just after this test
 logger -t test "hello log"; sleep 1; grep -q "hello log" /data/busybox/messages 2>/dev/null && echo "LOGS: syslogd writes /data/busybox/messages"
 pidof crond >/dev/null && echo "JOBS: crond runs (battery check every 2 minutes)"
 aplay -l 2>/dev/null | grep -q '^card' && echo "SOUND: $(aplay -l | grep '^card' | head -1)"

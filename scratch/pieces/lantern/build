@@ -7,3 +7,8 @@ printf '#!/bin/sh\nexec /usr/bin/pkgconf --static "$@"\n' > "$WORK/static-bin/pk
 PATH="$WORK/static-bin:$PATH" make -s CC=gcc
 PATH="$WORK/static-bin:$PATH" make -s PREFIX=/usr/local DESTDIR="$DEST" install
 [ -x "$DEST/usr/local/bin/lantern" ] || { echo "lantern (the desktop) wasn't built: wlroots wasn't found"; exit 1; }
+# Only Mesa, Wayland and the C library may be outside files; anything else would be missing on Golem.
+for b in lantern lantern-menu; do
+    extra=$(readelf -d "$DEST/usr/local/bin/$b" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | grep -vE '^(libc\.so|libEGL|libGLESv2|libgbm|libglapi|libwayland-)' || true)
+    [ -z "$extra" ] || { echo "$b needs files that won't be on Golem: $extra"; exit 1; }
+done

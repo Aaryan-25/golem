@@ -5,3 +5,4 @@ make -s -j"$(nproc)" configure-host
 make -s -j"$(nproc)" LDFLAGS=-all-static
 make -s DESTDIR="$DEST" install
 rm -rf "$DEST/usr/share" "$DEST/usr/lib/bfd-plugins"
+rm -f "$DEST/usr/bin/strings"          # BusyBox already has strings; two pieces may not own the same file

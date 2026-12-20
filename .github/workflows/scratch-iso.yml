@@ -92,7 +92,7 @@ jobs:
           grep -q "GOLEM READY" serial.log || { tail -60 serial.log; echo "it did not start"; exit 1; }
           echo "STARTED: Golem from scratch reached its shell"
           for i in $(seq 1 40); do grep -q "HTTPS OK" serial.log && break; sleep 2; done
-          grep -q "HTTPS OK" serial.log || { sed -n '/NET:/,$p' serial.log | head -40; echo "it has no working internet (needed for carapace task)"; exit 1; }
+          grep -q "HTTPS OK" serial.log || { sed -n '/NET:/,$p' serial.log | head -70; echo "it has no working internet (needed for carapace task)"; exit 1; }
           echo "INTERNET: secure websites work, so carapace task can download"
       - name: Rooms, saves, the desktop, sound, firewall, the compiler and QEMU rooms
         if: matrix.test == 'rooms'

@@ -10,4 +10,11 @@ for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; don
 # For the test in the virtual laptop: say whether secure websites work.
 ok=; for try in 1 2 3; do curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 && { ok=1; break; }; sleep 5; done
 if [ -n "$ok" ]; then echo "HTTPS OK" > /dev/ttyS0
-else { echo "NET: no secure websites"; ip addr; ip route; cat /etc/resolv.conf; curl -sI -m 15 https://api.github.com 2>&1 | head -3; } > /dev/ttyS0 2>&1; fi
+else { echo "NET: no secure websites"; ip addr; ip route; cat /etc/resolv.conf
+       echo "NET: curl says: $(curl -sSI -m 15 https://api.github.com 2>&1 | head -2)"
+       echo "NET: name lookup: $(nslookup api.github.com 2>&1 | tail -2 | tr '\n' ' ')"
+       echo "NET: memory: $(free -m | sed -n 2p)"
+       nft flush ruleset 2>/dev/null && curl -sfI -m 15 https://api.github.com >/dev/null 2>&1 &&
+           echo "NET: with the firewall off it works: the firewall is the problem"
+       command -v nft >/dev/null && nft -f /etc/golem/firewall.nft
+       dmesg | tail -15; } > /dev/ttyS0 2>&1; fi

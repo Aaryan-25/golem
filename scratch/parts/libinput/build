@@ -1,5 +1,15 @@
 # libinput (part): keyboard, touchpad and mouse for the desktop (taps, scrolling, palm detection). Static.
+# libinput's own recipe always makes a shared library (it ignores default_library), so after building, its pieces
+# are packed into libinput.a by hand and the shared file is removed: then Lantern bakes it in.
 meson setup b --prefix="$SYS" --libdir=lib --buildtype=release -Ddefault_library=static -Db_staticpic=true \
     -Dlibwacom=false -Ddebug-gui=false -Dtests=false -Ddocumentation=false -Dinstall-tests=false \
     -Dudev-dir="$SYS/lib/udev"
 ninja -C b install
+if [ ! -f "$SYS/lib/libinput.a" ]; then
+    { echo "create $SYS/lib/libinput.a"
+      for o in b/libinput.so*.p/*.o; do echo "addmod $o"; done
+      for a in b/*.a; do echo "addlib $a"; done
+      echo save; echo end; } | ar -M
+fi
+rm -f "$SYS"/lib/libinput.so*
+[ -s "$SYS/lib/libinput.a" ] || { echo "libinput.a wasn't made"; exit 1; }

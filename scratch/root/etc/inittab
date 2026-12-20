@@ -3,9 +3,9 @@
 ::sysinit:/etc/golem/start
 ::sysinit:/etc/golem/net-up
 ::sysinit:/bin/sh -c "mask hardware >/dev/null 2>&1"
-::sysinit:/etc/golem/room-test
+::once:/etc/golem/room-test
 ::respawn:/sbin/syslogd -n -O /data/busybox/messages -s 200 -b 2
-::respawn:/sbin/crond -f -c /etc/golem/crontabs
+::respawn:/usr/sbin/crond -f -c /etc/golem/crontabs
 ::respawn:/etc/golem/lid
 tty1::respawn:/etc/golem/tty1
 tty2::askfirst:-/bin/sh
