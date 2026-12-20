@@ -8,7 +8,8 @@ for i in 1 2 3 4 5 6 7 8 9 10; do [ -s /etc/resolv.conf ] && break; sleep 1; don
 mask run curl -sfI -m 15 https://api.github.com >/dev/null && echo "ROOM: curl reached a secure website from its room"
 mask run curl -s -m 15 -o /data/curl/page https://api.github.com && [ -s /data/curl/page ] && echo "ROOM: curl wrote in its own data folder"
 mask run curl -s -m 15 -o /etc/golem/sneaky https://api.github.com; [ -e /etc/golem/sneaky ] || echo "ROOM: curl was refused outside its room"
-grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the refusal is in the log: $(tail -1 /data/mask/refused.log)"
+grep -q 'curl refused:' /data/mask/refused.log 2>/dev/null && echo "ROOM: the refusal is in the log: $(tail -1 /data/mask/refused.log)" ||
+    { echo "ROOM: no refusal logged; the kernel's notes:"; dmesg | grep -iE 'audit|landlock' | tail -8; }
 mask strays >/dev/null && echo "ROOM: still no strays"
 mask -y save first >/dev/null 2>&1 && echo "SAVE: made the save first"
 mask list 2>/dev/null | grep -q first && echo "SAVE: listed"
