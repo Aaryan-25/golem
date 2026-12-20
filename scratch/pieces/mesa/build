@@ -1,4 +1,4 @@
-# Mesa 24.2 (pinned: newer Mesa needs LLVM to build the Intel driver). Drivers: iris (Intel HD 500 on the Dell,
+# Mesa 24.0 (pinned: from 24.1 on, building the Intel driver needs LLVM and libclc). Drivers: iris (Intel HD 500 on the Dell,
 # Intel UHD on the Asus) and softpipe (any PC, no graphics chip needed). EGL, GLES2, GBM; Wayland only.
 # One shared piece: Lantern and Needle both use it. Its C++ library is baked in (no libstdc++ needed).
 part zlib expat libdrm wayland-protocols

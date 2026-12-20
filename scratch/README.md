@@ -24,7 +24,7 @@ It boots to the desktop (Lantern) on screen 1, or a shell when there's no graphi
 | carapace | tasks from Claude, reports, carapace-update | Carapace Scavenger, static |
 | root | F5 opening the system, F40 network (cable and phone tethering), glue | `init`, `net-up`, `/etc`: ours |
 | musl | F9 the C library: loader for programs using shared pieces; headers and libc.a for the compiler | musl, from source |
-| wayland, mesa | L10, F15 the desktop's talking and drawing (shared by Lantern and Needle) | Wayland; Mesa 24.2 (iris + softpipe, no LLVM) |
+| wayland, mesa | L10, F15 the desktop's talking and drawing (shared by Lantern and Needle) | Wayland; Mesa 24.0 (iris + softpipe, no LLVM) |
 | xkeyboard-config, fonts | F58 keyboard layouts, F56 letters | xkeyboard-config, DejaVu |
 | lantern | F67 F68 F75 the desktop, the sand menu, settings | your lantern-menu repo, as it is; wlroots, SDL3, libinput … baked in |
 | needle | F69 F70 F72 notepad, terminal, folder tree | your needle-terminal repo, as it is; SDL3 and Lua baked in |
