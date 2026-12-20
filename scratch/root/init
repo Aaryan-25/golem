@@ -4,18 +4,36 @@
 #  2. saves on the pendrive: makes a btrfs space in memory, copies the system into it as the save
 #     "mainframe", and moves in, with every save under /saves (nothing on the laptop's disk is touched)
 #  3. hands over to BusyBox's init, which starts the shells (see /etc/inittab)
+#
+# How it flows (this file runs twice):
+#   First run, straight from the start-up image: GOLEM_ON_BTRFS is empty, so the big block below runs. It ends
+#   with "exec switch_root", which throws away the start-up image and starts this same file again from the new
+#   root, this time with GOLEM_ON_BTRFS=1, so the block is skipped and only the last three lines run.
+#   Three ways through the block, checked in this order; the first one that works wins:
+#     a) golem.root=DISK on the start line  -> Golem is installed on a disk: start the save from that disk
+#     b) golem.room on the start line       -> this is a room Mask started in QEMU: just start, no saves
+#     c) otherwise (the pendrive)           -> build the saves space in memory and start the mainframe save
+#   If a) or c) fails, it says so on the screen and falls through, so the laptop still starts, from memory.
 if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
+    # The kernel's windows: /proc (running programs), /sys (hardware), /dev (devices), /dev/pts (terminals),
+    # /run (small in-memory notes). Nothing works without these, so they come first.
     mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev
     mkdir -p /dev/pts /run /tmp /root; mount -t devpts devpts /dev/pts; mount -t tmpfs run /run
     echo /sbin/mdev > /proc/sys/kernel/hotplug; mdev -s          # devices (mdevd later)
 
+    # Read the start line (/proc/cmdline). golem.root=… names the disk (set by golem-install); golem.save=…
+    # names which save to start (golem-boot-next sets it); no save named means "mainframe".
     disk=$(sed -n 's/.*golem\.root=\([^ ]*\).*/\1/p' /proc/cmdline)
     save=$(sed -n 's/.*golem\.save=\([^ ]*\).*/\1/p' /proc/cmdline); save=${save:-mainframe}
     if [ -n "$disk" ]; then                                    # installed: the save on the disk
         mkdir -p /mnt/new
+        # The disk can take a moment to appear: try for up to 10 seconds, asking mdev to look again each time.
         for i in 1 2 3 4 5 6 7 8 9 10; do dev=$(findfs "$disk" 2>/dev/null) && break; sleep 1; mdev -s; done
+        # Mount the chosen save as the new root, and the whole disk under /saves (so every save is visible).
+        # If either mount fails, the whole "if" is skipped and we fall through to running from memory.
         if [ -n "${dev:-}" ] && mount -o subvol="$save" "$dev" /mnt/new && mount "$dev" /mnt/new/saves; then
             efi=$(findfs LABEL=GOLEMBOOT 2>/dev/null) && mkdir -p /mnt/new/boot/efi && mount "$efi" /mnt/new/boot/efi
+            # Carry the kernel's windows over to the new root instead of making them again.
             for m in /proc /sys /dev /run; do mount --move "$m" "/mnt/new$m"; done
             echo "GOLEM READY (disk: $save)" > /mnt/new/dev/ttyS0 2>/dev/null
             GOLEM_ON_BTRFS=1 exec switch_root /mnt/new /init
@@ -28,15 +46,23 @@ if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
         grep -q golem.roomtest /proc/cmdline && { sync; poweroff -f; }     # the test only checks it starts
         exec /sbin/init
     fi
+    # c) The pendrive: saves need btrfs, so if the btrfs tools are missing this is skipped and Golem runs
+    # without saves. Otherwise: a memory disk (tmpfs, at most 75% of RAM) holds one file, golem.btrfs, made into
+    # a btrfs space; the system is copied into a save called mainframe inside it, and we move in.
+    # Note: while copying, the system sits in memory twice (the start-up image and the copy) until
+    # switch_root frees the first one, so starting needs about twice the system's size in RAM for a moment.
     if command -v mkfs.btrfs >/dev/null; then
         mkdir -p /run/ram /mnt/top /mnt/new
         mount -t tmpfs -o size=75% ram /run/ram
         truncate -s 8G /run/ram/golem.btrfs                     # grows only as it fills
         mkfs.btrfs -q /run/ram/golem.btrfs && mount -o loop /run/ram/golem.btrfs /mnt/top &&
         btrfs -q subvolume create /mnt/top/mainframe && {
+            # Copy every top folder except the kernel's windows and /mnt (where we are working right now).
             for d in /*; do case "$d" in /proc|/sys|/dev|/run|/tmp|/mnt) ;; *) cp -a "$d" /mnt/top/mainframe/ ;; esac; done
             mkdir -p /mnt/top/mainframe/proc /mnt/top/mainframe/sys /mnt/top/mainframe/dev \
                      /mnt/top/mainframe/run /mnt/top/mainframe/tmp /mnt/top/mainframe/saves
+            # Mount the mainframe save as the new root (the loop device is the golem.btrfs file), then put the
+            # whole btrfs space under the new root's /saves, so other saves sit next to it.
             mount -o subvol=mainframe "$(losetup -a | sed -n 's|^\(/dev/loop[0-9]*\):.*|\1|p' | head -1)" /mnt/new &&
             mount --move /mnt/top /mnt/new/saves && {
                 for m in /proc /sys /dev /run; do mount --move "$m" "/mnt/new$m"; done
@@ -46,6 +72,8 @@ if [ -z "${GOLEM_ON_BTRFS:-}" ]; then
         echo "golem: saves couldn't be set up in memory; running without them" > /dev/console
     fi
 fi
+# Second run (or a fall-through): name the computer, tell the test it's up, and hand over to BusyBox's init,
+# which reads /etc/inittab and starts everything else.
 hostname golem
 echo "GOLEM READY" > /dev/ttyS0 2>/dev/null                    # (for the test in the virtual laptop)
 exec /sbin/init
