@@ -1,0 +1,5 @@
+# wl-clipboard: wl-copy and wl-paste, the desktop's clipboard from the terminal.
+part wayland-protocols
+meson setup b --prefix=/usr --buildtype=release -Dzshcompletiondir=no -Dfishcompletiondir=no
+ninja -C b && DESTDIR="$DEST" ninja -C b install
+rm -rf "$DEST/usr/share"

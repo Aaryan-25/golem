@@ -13,7 +13,7 @@ printf 'retry = 6\nretry-all-errors\nretry-delay = 10\n' > "$HOME/.curlrc"     #
 # The order pieces are built in. Pieces whose about says  on-iso: no  are built and published for  mask get NAME,
 # but aren't on the pendrive image (the compiler and QEMU: big, and Golem runs from memory).
 ORDER="firmware wireless-regdb microcode busybox certificates curl btrfs-progs util-linux wpa-supplicant limine doas mask carapace
-       musl wayland mesa xkeyboard-config fonts alsa-lib lantern needle alsa-utils nftables
+       musl wayland mesa xkeyboard-config fonts alsa-lib lantern needle alsa-utils nftables grim wl-clipboard smartmontools
        linux-headers binutils make gcc qemu glue linux"
 # Parts: libraries baked inside a piece (wlroots, SDL3 …), built once into SYS (a folder used only while
 # building, never on the system). Each piece's note lists the parts inside it, with their source.

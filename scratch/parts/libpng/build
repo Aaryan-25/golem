@@ -1,0 +1,5 @@
+# libpng (part): reads and writes PNG pictures (screenshots). Static.
+cmake -S . -B b -G Ninja -DCMAKE_INSTALL_PREFIX="$SYS" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_TESTS=OFF -DPNG_TOOLS=OFF \
+    -DZLIB_ROOT="$SYS" -DZLIB_USE_STATIC_LIBS=ON
+cmake --build b -j"$(nproc)" && cmake --install b

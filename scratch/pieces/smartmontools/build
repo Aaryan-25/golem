@@ -1,0 +1,6 @@
+# smartmontools: asks a disk how healthy it is (smartctl). One static program; no daemon.
+./configure -q --prefix=/usr --sysconfdir=/etc --without-systemdsystemunitdir --without-initscriptdir \
+    --without-update-smart-drivedb --without-nvme-devicescan LDFLAGS=-static
+make -s -j"$(nproc)" smartctl
+install -Dm755 smartctl "$DEST/usr/sbin/smartctl"
+install -Dm644 drivedb.h "$DEST/usr/share/smartmontools/drivedb.h"

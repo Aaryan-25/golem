@@ -31,6 +31,8 @@ It boots to the desktop (Lantern) on screen 1, or a shell when there's no graphi
 | alsa-lib, alsa-utils | F17 F25 sound, volume (`amixer`) | ALSA |
 | nftables | F34 firewall: nothing comes in unasked (`/etc/golem/firewall.nft`) | nftables, static |
 | microcode | F4 Intel processor fixes, loaded first | Intel's files (closed) |
+| grim, wl-clipboard | F62 screenshots, F61 copy and paste (`wl-copy`, `wl-paste`) | grim, wl-clipboard |
+| smartmontools | F27 disk health (`smartctl -a /dev/sda`) | smartctl, static |
 | *not on the ISO* (`mask get NAME`): gcc, binutils, make, linux-headers | T1 T2 the compiler: then `mask get NAME --here` builds on the laptop | GCC 15, binutils, GNU make |
 | *not on the ISO*: qemu | F37 sealed rooms: `mask room SAVE` | QEMU, x86_64 only, static |
 

@@ -1,0 +1,5 @@
+# grim: screenshots on the desktop. libpng, pixman and zlib baked in; Wayland is the shared piece.
+part zlib pixman libpng
+meson setup b --prefix=/usr --buildtype=release --prefer-static -Djpeg=disabled -Dman-pages=disabled -Dwerror=false
+ninja -C b && DESTDIR="$DEST" ninja -C b install
+rm -rf "$DEST/usr/share"

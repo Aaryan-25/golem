@@ -50,7 +50,7 @@ jobs:
             -drive file=pieces.iso,media=cdrom,readonly=on -audiodev none,id=snd -device intel-hda -device hda-duplex,audiodev=snd &
           for i in $(seq 1 900); do grep -q "ROOM TEST DONE" room.log 2>/dev/null && break; sleep 2; done
           kill %1 || true
-          grep -E "ROOM|SAVE|HARDWARE|WIFI|MEMORY|FIREWALL|LOGS|JOBS|SOUND|DESKTOP|NEEDLE|COMPILER|QEMU|golem:" room.log || true
+          grep -E "ROOM|SAVE|HARDWARE|WIFI|MEMORY|FIREWALL|LOGS|JOBS|SOUND|DESKTOP|NEEDLE|COMPILER|QEMU|CLIPBOARD|SCREENSHOTS|DISKS|golem:" room.log || true
           for want in "from its room" "own data folder" "refused outside" "in the log" "no strays" \
                       "made the save" "SAVE: listed" "show the new file" "table written at start-up" \
                       "starts it in its room (door)" "WIFI: wpa_supplicant" \

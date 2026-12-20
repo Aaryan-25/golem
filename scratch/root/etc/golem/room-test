@@ -40,6 +40,9 @@ W=$(ls /run/user/0 2>/dev/null | grep -m1 '^wayland-[0-9]*$')
 WAYLAND_DISPLAY=$W needle > /data/needle/test.log 2>&1 &
 sleep 10
 if pidof needle >/dev/null; then echo "NEEDLE: running on the desktop"; else echo "NEEDLE: stopped:"; tail -25 /data/needle/test.log; fi
+echo golem-clip | WAYLAND_DISPLAY=$W timeout 5 wl-copy 2>/dev/null; [ "$(WAYLAND_DISPLAY=$W timeout 5 wl-paste 2>/dev/null)" = golem-clip ] && echo "CLIPBOARD: wl-copy and wl-paste work"
+command -v grim >/dev/null && echo "SCREENSHOTS: grim is here"
+smartctl --version 2>/dev/null | grep -q smartctl && echo "DISKS: smartctl is here"
 kill $(pidof needle) $(pidof lantern-menu) $(pidof lantern) 2>/dev/null
 
 # ---- batch 2 and 3: the compiler and QEMU, from the pieces disk (the release, before it's published) ----
