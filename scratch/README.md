@@ -48,3 +48,16 @@ screen 1 when there's a graphics chip.
 Boot: Limine (F1), built from source. Install: `golem-install DISK` (erases it, only after you type ERASE).
 Wi-Fi: `wifi scan`, `wifi join NAME`. Programs start in their rooms: `/rooms` comes first in PATH. Everything runs from memory: nothing on the laptop's disk is touched.
 Built on GitHub: Actions → "Golem from scratch". The ISO appears under Releases as `scratch-N`.
+
+## Decisions made while building batches 1–4 (20 Dec 2026)
+- **Mesa is one shared piece** (with `wayland` and `musl`'s loader), not a copy inside each program: Mesa finds
+  its drivers in a fixed folder, so copies would need wrapper scripts and double the memory. `mask breaks mesa`
+  shows who uses it. Every other library is baked inside the program that uses it (its "parts").
+- **Mesa 24.0.9, pinned**: from 24.1 on, building the Intel driver needs LLVM and libclc.
+- **Lantern and Needle are built from their repos as they are.** The desktop starts on screen 1 when there's a
+  graphics chip; quit it for a shell.
+- **The compiler and QEMU aren't on the ISO** (Golem runs from memory; the Dell has 4 GB). `mask get gcc`,
+  `mask get qemu` fetch them with what they need.
+- **QEMU rooms show in the terminal** for now (`display = none`).
+- **Not built yet:** Bluetooth (needs D-Bus and GLib), webcam app, PDFs, video, internet clock (no time sync, as
+  decided for Shilp), NVIDIA driver.
