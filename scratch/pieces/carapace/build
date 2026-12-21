@@ -1,4 +1,6 @@
 # Carapace Scavenger: tasks from Claude (only after your y), reports back, and carapace-update. Static, with musl.
+# Part of Mask since 21 Dec 2026: it comes from Mask's repo, folder simple-trick/carapace.
+cd simple-trick/carapace
 make -s CC=gcc LDFLAGS=-static
 install -Dm755 carapace "$DEST/bin/carapace"
 install -Dm755 scripts/carapace-update "$DEST/bin/carapace-update"
